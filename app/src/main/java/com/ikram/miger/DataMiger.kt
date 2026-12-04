@@ -55,10 +55,11 @@ object DataMiger {
     var totalMain: Int = 0
     var totalMenang: Int = 0
     var totalSpin: Int = 0
-    var rekorKetuk: Int = 0
+    /** Rekor Tangkap Koin: skor tertinggi satu sesi. */
+    var rekorTangkap: Int = 0
 
-    /** Rekor reaksi terbaik (ms); 0 = belum pernah. */
-    var rekorReaksi: Int = 0
+    /** Rekor Tumpuk Balok: tumpukan tertinggi satu sesi. */
+    var rekorTumpuk: Int = 0
 
     /** Tanggal klaim bonus terakhir (yyyy-MM-dd). */
     var klaimTerakhir: String = ""
@@ -174,8 +175,8 @@ object DataMiger {
         totalMain = p.getInt("totalMain", 0)
         totalMenang = p.getInt("totalMenang", 0)
         totalSpin = p.getInt("totalSpin", 0)
-        rekorKetuk = p.getInt("rekorKetuk", 0)
-        rekorReaksi = p.getInt("rekorReaksi", 0)
+        rekorTangkap = p.getInt("rekorTangkap", 0)
+        rekorTumpuk = p.getInt("rekorTumpuk", 0)
         klaimTerakhir = p.getString("klaimTerakhir", "") ?: ""
         hadiahSaya.clear()
         val mentah = p.getString("hadiahSaya", "") ?: ""
@@ -198,8 +199,8 @@ object DataMiger {
         e.putInt("totalMain", totalMain)
         e.putInt("totalMenang", totalMenang)
         e.putInt("totalSpin", totalSpin)
-        e.putInt("rekorKetuk", rekorKetuk)
-        e.putInt("rekorReaksi", rekorReaksi)
+        e.putInt("rekorTangkap", rekorTangkap)
+        e.putInt("rekorTumpuk", rekorTumpuk)
         e.putString("klaimTerakhir", klaimTerakhir)
         e.putString("hadiahSaya", hadiahSaya.joinToString(","))
         e.putString("misiTanggal", misiTanggal)

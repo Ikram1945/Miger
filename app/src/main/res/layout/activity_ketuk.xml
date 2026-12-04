@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KETUK CEPAT: arena + target yang berpindah acak. -->
+<!--
+    TANGKAP KOIN: HUD skor/nyawa + waktu, arena tempat
+    TangkapKoinView digambar, dan tombol mulai.
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -18,7 +21,7 @@
             android:id="@+id/btnKembaliKetuk"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="#241A47"
+            android:background="@drawable/bg_kartu"
             android:gravity="center"
             android:text="←"
             android:textColor="#FFFFFF"
@@ -29,25 +32,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:text="🎯 Ketuk Cepat"
+            android:text="Tangkap Koin"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvInfoKetuk"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="Ketuk target sebanyak mungkin dalam 20 detik!"
-        android:textColor="#B8AEDD"
-        android:textSize="13sp" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="12dp"
         android:orientation="horizontal">
 
         <TextView
@@ -55,44 +49,51 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Skor: 0"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
+            android:background="@drawable/bg_pil"
+            android:padding="10dp"
+            android:text="🪙 0 ❤️❤️❤️"
+            android:textColor="#FFC93D"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvWaktuKetuk"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="⏱️ 20 detik"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_pil"
+            android:padding="10dp"
+            android:text="⏱️ 30 dtk"
             android:textColor="#FFFFFF"
-            android:textSize="16sp" />
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <FrameLayout
-        android:id="@+id/arenaKetuk"
+    <com.ikram.miger.TangkapKoinView
+        android:id="@+id/arenaTangkap"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="12dp"
         android:layout_weight="1"
-        android:background="@drawable/bg_arena">
+        android:background="@drawable/bg_arena" />
 
-        <TextView
-            android:id="@+id/targetKetuk"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            android:background="@drawable/bg_target"
-            android:gravity="center"
-            android:text="🎯"
-            android:textSize="44sp" />
-    </FrameLayout>
+    <TextView
+        android:id="@+id/tvInfoKetuk"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="Tangkap koinnya, hindari bomnya."
+        android:textColor="#CDBFF5"
+        android:textSize="14sp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnMulaiKetuk"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="12dp"
-        android:backgroundTint="#FF6D8A"
-        android:text="MULAI"
-        android:textColor="#FFFFFF" />
+        android:layout_height="56dp"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="#FFC93D"
+        android:text="▶ MULAI — 30 DETIK"
+        android:textColor="#2A2000"
+        android:textSize="16sp" />
 </LinearLayout>

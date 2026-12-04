@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DUEL KETUK vs BOT: pilihan tingkat, skor, tombol ketuk besar. -->
+<!--
+    DUEL vs BOT — BALAPAN KETUK: pilihan tingkat, arena
+    balapan Canvas (bot vs kamu), status, dan tombol ketuk.
+-->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -19,7 +22,7 @@
             android:id="@+id/btnKembaliDuel"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="#241A47"
+            android:background="@drawable/bg_kartu"
             android:gravity="center"
             android:text="←"
             android:textColor="#FFFFFF"
@@ -30,136 +33,113 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:text="⚔️ Duel Ketuk vs Bot"
+            android:text="Duel Balapan vs Bot"
             android:textColor="#FFFFFF"
             android:textSize="20sp"
             android:textStyle="bold" />
-    </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvKoinDuel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/bg_pil"
-        android:padding="12dp"
-        android:text="🪙 0"
-        android:textColor="#FFC93D"
-        android:textSize="15sp" />
+        <TextView
+            android:id="@+id/tvKoinDuel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_pil"
+            android:paddingStart="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="6dp"
+            android:text="🪙 0"
+            android:textColor="#FFC93D"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTierPemula"
+            android:id="@+id/btnTingkat1"
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
             android:backgroundTint="#16C784"
-            android:text="Pemula 30"
-            android:textColor="#06281A" />
+            android:text="Pemula"
+            android:textColor="#06281A"
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTierPro"
+            android:id="@+id/btnTingkat2"
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:backgroundTint="#FFC93D"
-            android:text="Pro 75"
-            android:textColor="#2A2000" />
+            android:text="Pro"
+            android:textColor="#2A2000"
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTierBandar"
+            android:id="@+id/btnTingkat3"
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:backgroundTint="#EA3943"
-            android:text="Bandar 150"
-            android:textColor="#FFFFFF" />
+            android:text="Bandar"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
     </LinearLayout>
 
+    <com.ikram.miger.DuelRaceView
+        android:id="@+id/arenaDuel"
+        android:layout_width="match_parent"
+        android:layout_height="190dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_kartu" />
+
     <TextView
-        android:id="@+id/tvInfoDuel"
+        android:id="@+id/tvSkorDuel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="Pilih tingkat bot dulu."
-        android:textColor="#B8AEDD"
-        android:textSize="13sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:background="@drawable/bg_kartu"
-        android:orientation="horizontal"
-        android:padding="14dp">
-
-        <TextView
-            android:id="@+id/tvSkorKamu"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="Kamu: 0"
-            android:textColor="#16C784"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvWaktuDuel"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="⏱️ 10 detik"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/tvSkorBot"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="Bot: 0"
-            android:textColor="#EA3943"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnTapDuel"
-        android:layout_width="match_parent"
-        android:layout_height="150dp"
-        android:layout_marginTop="14dp"
-        android:backgroundTint="#7C4DFF"
-        android:text="👆 KETUK!"
+        android:gravity="center"
+        android:text="🤖 0% • 🏃 0%"
         android:textColor="#FFFFFF"
-        android:textSize="26sp"
-        app:cornerRadius="30dp" />
+        android:textSize="17sp"
+        android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/tvHasilDuel"
+        android:id="@+id/tvStatusDuel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="6dp"
         android:gravity="center"
-        android:text="10 detik adu cepat mengetuk. Siap?"
-        android:textColor="#FFFFFF"
-        android:textSize="15sp" />
+        android:text="Pilih tingkat, lalu MULAI BALAPAN!"
+        android:textColor="#CDBFF5"
+        android:textSize="14sp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnMulaiDuel"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="10dp"
+        android:layout_height="54dp"
+        android:layout_marginTop="12dp"
         android:backgroundTint="#FFC93D"
-        android:text="MULAI DUEL"
-        android:textColor="#2A2000" />
+        android:text="🏁 MULAI BALAPAN"
+        android:textColor="#2A2000"
+        android:textSize="16sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnTapDuel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:backgroundTint="#7C4DFF"
+        android:text="👆 KETUK BUAT LARI!"
+        android:textColor="#FFFFFF"
+        android:textSize="24sp"
+        app:cornerRadius="30dp" />
 </LinearLayout>

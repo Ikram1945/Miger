@@ -1,129 +1,87 @@
 package com.ikram.miger
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.view.View
-import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
-import kotlin.random.Random
 
 /**
- * KETUK CEPAT (mini-game solo): target 🎯 muncul di
- * posisi acak di arena; ketuk sebanyak-banyaknya dalam
- * 20 detik. Tiap ketukan = 1 koin (maksimum 150).
- * Memecahkan rekor pribadi memberi +1 tiket emas.
+ * TANGKAP KOIN (dulu "Ketuk Cepat"): geser keranjang
+ * menangkap koin yang jatuh selama 30 detik. Skor jadi
+ * koin (maks 150), tiap tiket tertangkap memberi peluang
+ * tiket emas, dan rekor skor disimpan. Lihat
+ * [TangkapKoinView] untuk mesin permainannya.
  */
 class KetukActivity : AppCompatActivity() {
 
-    companion object {
-        private const val DURASI_MS = 20_000L
-        private const val MAKS_KOIN = 150L
-    }
-
-    private lateinit var tvInfo: TextView
+    private lateinit var arena: TangkapKoinView
     private lateinit var tvSkor: TextView
     private lateinit var tvWaktu: TextView
-    private lateinit var arena: FrameLayout
-    private lateinit var target: TextView
+    private lateinit var tvInfo: TextView
     private lateinit var btnMulai: MaterialButton
-
-    private val handler = Handler(Looper.getMainLooper())
-    private var bermain = false
-    private var skor = 0
-    private var akhirWaktu = 0L
-
-    private val pemukul = object : Runnable {
-        override fun run() {
-            if (!bermain) return
-            val sisa = akhirWaktu - System.currentTimeMillis()
-            if (sisa <= 0) {
-                selesai()
-                return
-            }
-            tvWaktu.text = "⏱️ ${(sisa + 999) / 1000} detik"
-            handler.postDelayed(this, 100)
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ketuk)
+        DataMiger.muat(this)
 
-        tvInfo = findViewById(R.id.tvInfoKetuk)
+        arena = findViewById(R.id.arenaTangkap)
         tvSkor = findViewById(R.id.tvSkorKetuk)
         tvWaktu = findViewById(R.id.tvWaktuKetuk)
-        arena = findViewById(R.id.arenaKetuk)
-        target = findViewById(R.id.targetKetuk)
+        tvInfo = findViewById(R.id.tvInfoKetuk)
         btnMulai = findViewById(R.id.btnMulaiKetuk)
+
         findViewById<TextView>(R.id.btnKembaliKetuk).setOnClickListener {
             finish()
         }
-
-        target.setOnClickListener {
-            if (bermain) {
-                skor++
-                tvSkor.text = "Skor: $skor"
-                pindahkanTarget()
-            }
+        btnMulai.setOnClickListener {
+            btnMulai.isEnabled = false
+            tvInfo.text =
+                "Geser jarimu di arena — tangkap 🪙 dan 🎟️, hindari 💣!"
+            arena.mulai()
         }
-        btnMulai.setOnClickListener { mulai() }
-
-        DataMiger.muat(this)
+        arena.onBerubah = { segarkanHud() }
+        arena.onSelesai = { selesai() }
+        segarkanHud()
         tvInfo.text =
-            "Rekormu: ${DataMiger.rekorKetuk} ketukan. " +
-                "Ketuk target sebanyak mungkin dalam 20 detik!"
-        target.visibility = View.INVISIBLE
+            "Rekor: ${DataMiger.rekorTangkap} • Tangkap koinnya, " +
+                "hindari bomnya (3 nyawa)."
     }
 
     override fun onPause() {
-        handler.removeCallbacksAndMessages(null)
-        bermain = false
+        arena.berhenti()
         DataMiger.simpan(this)
         super.onPause()
     }
 
-    private fun pindahkanTarget() {
-        val lebar = arena.width - target.width
-        val tinggi = arena.height - target.height
-        if (lebar <= 0 || tinggi <= 0) return
-        target.x = Random.nextInt(lebar).toFloat()
-        target.y = Random.nextInt(tinggi).toFloat()
-    }
-
-    private fun mulai() {
-        if (bermain) return
-        skor = 0
-        bermain = true
-        akhirWaktu = System.currentTimeMillis() + DURASI_MS
-        btnMulai.isEnabled = false
-        tvSkor.text = "Skor: 0"
-        target.visibility = View.VISIBLE
-        // Target pertama di tengah arena.
-        target.post { pindahkanTarget() }
-        handler.post(pemukul)
+    private fun segarkanHud() {
+        tvSkor.text = "🪙 ${arena.skor}  ${"❤️".repeat(arena.nyawa)}"
+        tvWaktu.text =
+            "⏱️ ${(arena.sisaMs + 999) / 1000} dtk"
     }
 
     private fun selesai() {
-        bermain = false
-        btnMulai.isEnabled = true
-        target.visibility = View.INVISIBLE
-        tvWaktu.text = "⏱️ Selesai!"
-        val hadiah = minOf(skor.toLong(), MAKS_KOIN)
-        DataMiger.tambahKoin(hadiah)
+        val skor = arena.skor
+        val hadiahKoin = minOf(skor.toLong(), 150L)
+        DataMiger.tambahKoin(hadiahKoin)
         DataMiger.totalMain++
         DataMiger.misiMini++
         DataMiger.tambahXp(10)
-        var pesan = "🎯 $skor ketukan → +$hadiah koin!"
-        if (skor > DataMiger.rekorKetuk) {
-            DataMiger.rekorKetuk = skor
-            DataMiger.tiket++
-            pesan += "\n🏆 REKOR BARU! +1 tiket emas 🎟️"
-            DataMiger.totalMenang++
+        val tiketBonus = minOf(arena.tiketTertangkap, 2)
+        DataMiger.tiket += tiketBonus
+        var pesan =
+            "⏰ Selesai! Skor $skor → +$hadiahKoin koin"
+        if (tiketBonus > 0) {
+            pesan += " + $tiketBonus tiket emas"
         }
+        if (skor > DataMiger.rekorTangkap) {
+            DataMiger.rekorTangkap = skor
+            pesan += "\n🏆 REKOR BARU!"
+        }
+        pesan += " • Rekor: ${DataMiger.rekorTangkap}"
         tvInfo.text = pesan
+        btnMulai.text = "▶ MAIN LAGI"
+        btnMulai.isEnabled = true
         DataMiger.simpan(this)
     }
 }

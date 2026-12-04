@@ -1,10 +1,7 @@
 package com.ikram.miger
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import java.text.NumberFormat
@@ -12,198 +9,160 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * DUEL KETUK 1 vs 1 lawan BOT: 10 detik adu cepat
- * mengetuk tombol. Tiga tingkat bot — makin jago botnya,
- * makin besar biaya masuk dan hadiahnya. Menang membayar
- * dua kali biaya masuk dipotong 10% (bagian rumah),
- * seri mengembalikan biaya masuk, kalah hangus.
- * Kemenangan juga berpeluang memberi tiket emas.
+ * DUEL vs BOT — BALAPAN KETUK 1 vs 1 ala MaGer: pilih
+ * tingkat, bayar koin masuk, lalu ketuk tombol secepat
+ * mungkin untuk mengalahkan bot ke garis finis. Menang
+ * dibayar 2× modal dipotong 10% dan berpeluang dapat
+ * tiket emas; seri mengembalikan modal. Lihat
+ * [DuelRaceView] untuk arenanya.
  */
 class DuelActivity : AppCompatActivity() {
 
-    /** Tingkat bot: nama, biaya masuk, ketukan/detik bot. */
     private data class Tingkat(
-        val namaBot: String,
+        val nama: String,
         val biaya: Long,
-        val kecepatan: Double,
-        val peluangTiket: Double
+        val kecepatanBot: Float,
+        val peluangTiket: Float
     )
 
-    companion object {
-        private val TINGKATAN = listOf(
-            Tingkat("Bot Pemula 🤖", 30L, 3.2, 0.25),
-            Tingkat("Bot Pro 🤖", 75L, 5.2, 0.35),
-            Tingkat("Bot Bandar 👹", 150L, 7.4, 0.50)
-        )
-        private const val DURASI_MS = 10_000L
-    }
+    private val tingkatList = listOf(
+        Tingkat("🌱 Pemula — 30 koin", 30L, 0.0075f, 0.25f),
+        Tingkat("🔥 Pro — 75 koin", 75L, 0.0105f, 0.35f),
+        Tingkat("👑 Bandar — 150 koin", 150L, 0.0140f, 0.50f)
+    )
 
+    private lateinit var arena: DuelRaceView
     private lateinit var tvKoin: TextView
-    private lateinit var tvInfo: TextView
-    private lateinit var tvSkorKamu: TextView
-    private lateinit var tvSkorBot: TextView
-    private lateinit var tvWaktu: TextView
-    private lateinit var tvHasil: TextView
-    private lateinit var btnTap: MaterialButton
+    private lateinit var tvStatus: TextView
+    private lateinit var tvSkor: TextView
     private lateinit var btnMulai: MaterialButton
-    private val tierButtons = mutableListOf<MaterialButton>()
+    private lateinit var btnTap: MaterialButton
+    private val btnTingkat = mutableListOf<MaterialButton>()
 
-    private val handler = Handler(Looper.getMainLooper())
     private val formatAngka =
         NumberFormat.getIntegerInstance(Locale("in", "ID"))
 
-    private var tingkat: Tingkat = TINGKATAN[0]
-    private var bermain = false
-    private var skorKamu = 0
-    private var skorBot = 0
-    private var akhirWaktu = 0L
-
-    private val pemukul = object : Runnable {
-        override fun run() {
-            if (!bermain) return
-            val sisa = akhirWaktu - System.currentTimeMillis()
-            if (sisa <= 0) {
-                selesai()
-                return
-            }
-            // Bot mengetuk: peluang per 100 ms mengikuti
-            // kecepatannya, sesekali meledak 2 ketukan.
-            val peluang = tingkat.kecepatan / 10.0
-            if (Random.nextDouble() < peluang) {
-                skorBot++
-                if (Random.nextDouble() < 0.12) skorBot++
-            }
-            tvWaktu.text = "⏱️ ${(sisa + 999) / 1000} detik"
-            tvSkorBot.text = "Bot: $skorBot"
-            handler.postDelayed(this, 100)
-        }
-    }
+    private var pilihan: Int = 0
+    private var bertanding: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_duel)
+        DataMiger.muat(this)
 
+        arena = findViewById(R.id.arenaDuel)
         tvKoin = findViewById(R.id.tvKoinDuel)
-        tvInfo = findViewById(R.id.tvInfoDuel)
-        tvSkorKamu = findViewById(R.id.tvSkorKamu)
-        tvSkorBot = findViewById(R.id.tvSkorBot)
-        tvWaktu = findViewById(R.id.tvWaktuDuel)
-        tvHasil = findViewById(R.id.tvHasilDuel)
-        btnTap = findViewById(R.id.btnTapDuel)
+        tvStatus = findViewById(R.id.tvStatusDuel)
+        tvSkor = findViewById(R.id.tvSkorDuel)
         btnMulai = findViewById(R.id.btnMulaiDuel)
+        btnTap = findViewById(R.id.btnTapDuel)
+
         findViewById<TextView>(R.id.btnKembaliDuel).setOnClickListener {
             finish()
         }
-
-        val idTombol = listOf(
-            R.id.btnTierPemula, R.id.btnTierPro, R.id.btnTierBandar
-        )
-        for ((i, id) in idTombol.withIndex()) {
-            val b = findViewById<MaterialButton>(id)
-            tierButtons.add(b)
+        val ids = listOf(R.id.btnTingkat1, R.id.btnTingkat2, R.id.btnTingkat3)
+        for (i in tingkatList.indices) {
+            val b = findViewById<MaterialButton>(ids[i])
+            btnTingkat.add(b)
+            b.text = tingkatList[i].nama
             b.setOnClickListener {
-                if (!bermain) {
-                    tingkat = TINGKATAN[i]
-                    tampilkanInfo()
-                }
+                pilihan = i
+                arena.siapkan(tingkatList[i].kecepatanBot)
+                segarkanPilihan()
             }
         }
+        btnMulai.setOnClickListener { mulaiDuel() }
+        btnTap.setOnClickListener { arena.tapPemain() }
+        arena.onBerubah = { segarkanSkor() }
+        arena.onSelesai = { hasil -> selesaiDuel(hasil) }
 
-        btnTap.setOnClickListener {
-            if (bermain) {
-                skorKamu++
-                tvSkorKamu.text = "Kamu: $skorKamu"
-            }
-        }
-        btnMulai.setOnClickListener { mulai() }
-
-        DataMiger.muat(this)
-        tampilkanInfo()
+        arena.siapkan(tingkatList[0].kecepatanBot)
+        btnTap.isEnabled = false
+        segarkanPilihan()
         tampilkanSaldo()
     }
 
     override fun onPause() {
-        handler.removeCallbacksAndMessages(null)
-        bermain = false
+        arena.berhenti()
         DataMiger.simpan(this)
         super.onPause()
+    }
+
+    private fun segarkanPilihan() {
+        for ((i, b) in btnTingkat.withIndex()) {
+            b.text = if (i == pilihan) {
+                "✅ ${tingkatList[i].nama}"
+            } else {
+                tingkatList[i].nama
+            }
+            b.isEnabled = !bertanding
+        }
+        tvStatus.text = "Tingkat dipilih: ${tingkatList[pilihan].nama}. " +
+            "Tekan MULAI BALAPAN!"
+        segarkanSkor()
+    }
+
+    private fun segarkanSkor() {
+        tvSkor.text =
+            "🤖 ${(arena.progresBot * 100).toInt()}%   •   " +
+                "🏃 ${(arena.progresKamu * 100).toInt()}%"
+    }
+
+    private fun mulaiDuel() {
+        val t = tingkatList[pilihan]
+        if (DataMiger.koin < t.biaya) {
+            tvStatus.text =
+                "Koin kurang! Perlu ${t.biaya} koin — kumpulkan dulu " +
+                    "dari slot / mini-game / bonus harian."
+            return
+        }
+        DataMiger.tambahKoin(-t.biaya)
+        DataMiger.simpan(this)
+        tampilkanSaldo()
+        bertanding = true
+        btnMulai.isEnabled = false
+        btnTap.isEnabled = true
+        for (b in btnTingkat) b.isEnabled = false
+        tvStatus.text = "🏁 Balapan dimulai — KETUK secepatnya!"
+        arena.mulai()
+    }
+
+    private fun selesaiDuel(hasil: Int) {
+        val t = tingkatList[pilihan]
+        DataMiger.totalMain++
+        DataMiger.tambahXp(10)
+        val pesan = when (hasil) {
+            1 -> {
+                val hadiah = t.biaya * 2 * 9 / 10
+                DataMiger.tambahKoin(hadiah)
+                DataMiger.totalMenang++
+                DataMiger.misiDuelMenang++
+                DataMiger.tambahXp(15)
+                var teks = "🏆 MENANG! +$hadiah koin"
+                if (Random.nextFloat() < t.peluangTiket) {
+                    DataMiger.tiket++
+                    teks += " + 1 tiket emas 🎟️"
+                }
+                teks
+            }
+            0 -> {
+                DataMiger.tambahKoin(t.biaya)
+                "🤝 SERI! Modal ${t.biaya} koin kembali."
+            }
+            else -> "💀 Bot duluan sampai finis. ${t.biaya} koin melayang."
+        }
+        tvStatus.text = pesan
+        bertanding = false
+        btnMulai.isEnabled = true
+        btnTap.isEnabled = false
+        for (b in btnTingkat) b.isEnabled = true
+        tampilkanSaldo()
+        DataMiger.simpan(this)
     }
 
     private fun tampilkanSaldo() {
         tvKoin.text =
             "🪙 ${formatAngka.format(DataMiger.koin)} • " +
                 "🎟️ ${DataMiger.tiket}"
-    }
-
-    private fun tampilkanInfo() {
-        tvInfo.text =
-            "Lawan: ${tingkat.namaBot} • Biaya masuk: " +
-                "${tingkat.biaya} koin • Menang: " +
-                "${tingkat.biaya * 2 * 9 / 10} koin" +
-                if (tingkat.peluangTiket > 0) {
-                    " + peluang tiket emas"
-                } else {
-                    ""
-                }
-    }
-
-    private fun mulai() {
-        if (bermain) return
-        if (DataMiger.koin < tingkat.biaya) {
-            Toast.makeText(
-                this,
-                "Koin kurang untuk tingkat ini!",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-        DataMiger.tambahKoin(-tingkat.biaya)
-        DataMiger.totalMain++
-        skorKamu = 0
-        skorBot = 0
-        bermain = true
-        akhirWaktu = System.currentTimeMillis() + DURASI_MS
-        btnMulai.isEnabled = false
-        tvHasil.text = "Ketuk sekencang-kencangnya!"
-        tvSkorKamu.text = "Kamu: 0"
-        tvSkorBot.text = "Bot: 0"
-        tampilkanSaldo()
-        handler.post(pemukul)
-    }
-
-    private fun selesai() {
-        bermain = false
-        btnMulai.isEnabled = true
-        tvWaktu.text = "⏱️ Selesai!"
-        DataMiger.tambahXp(10)
-        when {
-            skorKamu > skorBot -> {
-                val hadiah = tingkat.biaya * 2 * 9 / 10
-                DataMiger.tambahKoin(hadiah)
-                DataMiger.totalMenang++
-                DataMiger.misiDuelMenang++
-                DataMiger.tambahXp(15)
-                var ekstra = ""
-                if (Random.nextDouble() < tingkat.peluangTiket) {
-                    DataMiger.tiket++
-                    ekstra = " +1 tiket emas 🎟️"
-                }
-                tvHasil.text =
-                    "🏆 MENANG $skorKamu–$skorBot! " +
-                        "+${formatAngka.format(hadiah)} koin$ekstra"
-            }
-            skorKamu == skorBot -> {
-                DataMiger.tambahKoin(tingkat.biaya)
-                tvHasil.text =
-                    "🤝 SERI $skorKamu–$skorBot. Biaya masuk kembali."
-            }
-            else -> {
-                tvHasil.text =
-                    "💀 KALAH $skorKamu–$skorBot. " +
-                        "${tingkat.namaBot} terlalu cepat!"
-            }
-        }
-        DataMiger.simpan(this)
-        tampilkanSaldo()
     }
 }

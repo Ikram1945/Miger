@@ -117,13 +117,8 @@ class MainActivity : AppCompatActivity() {
             "Main ${DataMiger.totalMain}× • Menang " +
                 "${DataMiger.totalMenang}× • Spin slot " +
                 "${DataMiger.totalSpin}×\n" +
-                "Rekor Ketuk Cepat: ${DataMiger.rekorKetuk} • " +
-                "Rekor Reaksi: " +
-                if (DataMiger.rekorReaksi > 0) {
-                    "${DataMiger.rekorReaksi} ms"
-                } else {
-                    "belum ada"
-                }
+                "Rekor Tangkap Koin: ${DataMiger.rekorTangkap} • " +
+                "Rekor Tumpuk Balok: ${DataMiger.rekorTumpuk}"
         btnBonus.text = if (DataMiger.bisaKlaimHarian()) {
             "🎁 Klaim Bonus (+${DataMiger.BONUS_KOIN} koin)"
         } else {
