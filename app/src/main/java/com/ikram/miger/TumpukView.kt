@@ -2,8 +2,10 @@ package com.ikram.miger
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
@@ -12,13 +14,16 @@ import android.view.View
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.random.Random
 
 /**
- * TUMPUK BALOK — permainan susun balok ala MaGer: balok
- * berjalan bolak-balik di atas tumpukan; ketuk layar untuk
- * menjatuhkannya. Bagian yang menggantung terpotong, jadi
- * tumpukan makin sempit. Jatuhan pas di tengah = SEMPURNA
- * (lebar utuh + bonus). Digambar manual di Canvas.
+ * TUMPUK BALOK v2 — susun balok dengan rasa modern: balok
+ * gradasi warna-warni di bawah langit malam berbintang dan
+ * siluet kota, jatuhan sempurna beruntun memicu streak
+ * (balok emas + partikel + teks melayang), balok yang baru
+ * mendarat memantul halus, kamera mengikuti tumpukan dengan
+ * easing, dan meter di sisi kanan membandingkan tinggimu
+ * dengan rekor. Bagian yang menggantung tetap terpotong.
  */
 class TumpukView(
     context: Context,
@@ -27,30 +32,60 @@ class TumpukView(
 
     companion object {
         private const val JEDA_MS = 33L
+        // Pasangan warna (terang, gelap) per balok.
         private val WARNA = listOf(
-            0xFF9D6BFF.toInt(), 0xFF60A5FA.toInt(), 0xFF34D399.toInt(),
-            0xFFFFC93D.toInt(), 0xFFFF7A9C.toInt(), 0xFF4DD0E1.toInt()
+            0xFFB18CFF.toInt() to 0xFF7C4DFF.toInt(),
+            0xFF7FB5FF.toInt() to 0xFF2F6BFF.toInt(),
+            0xFF6FE3B4.toInt() to 0xFF0E9F6E.toInt(),
+            0xFFFFE066.toInt() to 0xFFF5A623.toInt(),
+            0xFFFF9FB2.toInt() to 0xFFE83E6B.toInt(),
+            0xFF7FE7F2.toInt() to 0xFF17A2B8.toInt()
         )
+        private const val EMAS_TERANG = 0xFFFFF3B0.toInt()
+        private const val EMAS_GELAP = 0xFFFFC93D.toInt()
     }
 
-    private data class Balok(var kiri: Float, val lebar: Float)
+    private data class Balok(
+        var kiri: Float,
+        val lebar: Float,
+        val emas: Boolean
+    )
+
+    private data class Partikel(
+        var x: Float, var y: Float,
+        var vx: Float, var vy: Float,
+        var sisa: Int, val warna: Int, val ukuran: Float
+    )
+
+    private data class Popup(
+        var x: Float, var y: Float,
+        val teks: String, var sisa: Int
+    )
 
     private val handler = Handler(Looper.getMainLooper())
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tumpukan = mutableListOf<Balok>()
+    private val partikels = mutableListOf<Partikel>()
+    private val popups = mutableListOf<Popup>()
 
     var jumlahBalok: Int = 0
         private set
     var sempurna: Int = 0
         private set
+    var beruntun: Int = 0
+        private set
     var berjalan: Boolean = false
         private set
+
+    /** Rekor tumpukan (diisi activity) untuk meter sisi. */
+    var rekor: Int = 0
 
     private var gerakKiri: Float = 0f
     private var gerakLebar: Float = 0f
     private var arah: Float = 1f
     private var kecepatan: Float = 0f
-    private var kilauSempurna: Int = 0
+    private var geserKamera: Float = 0f
+    private var tekanSisa: Int = 0
 
     var onBerubah: (() -> Unit)? = null
     var onSelesai: (() -> Unit)? = null
@@ -69,9 +104,13 @@ class TumpukView(
 
     fun mulai() {
         tumpukan.clear()
+        partikels.clear()
+        popups.clear()
         jumlahBalok = 0
         sempurna = 0
-        kilauSempurna = 0
+        beruntun = 0
+        geserKamera = 0f
+        tekanSisa = 0
         berjalan = true
         siapkanBalokBaru(lebarAwal())
         handler.removeCallbacks(putaran)
@@ -85,7 +124,6 @@ class TumpukView(
         handler.removeCallbacks(putaran)
     }
 
-    /** Akhiri sekarang dan ambil hadiah sesuai tumpukan. */
     fun akhiri() {
         if (!berjalan) return
         berhenti()
@@ -111,36 +149,84 @@ class TumpukView(
             gerakKiri = dp(6f)
             arah = 1f
         }
-        if (kilauSempurna > 0) kilauSempurna--
+        // Kamera mengejar ketinggian tumpukan dengan halus.
+        val h = tinggiBalok()
+        val target = max(0f, (tumpukan.size + 1) * h - height * 0.62f)
+        geserKamera += (target - geserKamera) * 0.22f
+        if (tekanSisa > 0) tekanSisa--
+        val ip = partikels.iterator()
+        while (ip.hasNext()) {
+            val p = ip.next()
+            p.x += p.vx
+            p.y += p.vy
+            p.vy += dp(0.12f)
+            p.sisa--
+            if (p.sisa <= 0) ip.remove()
+        }
+        val iu = popups.iterator()
+        while (iu.hasNext()) {
+            val u = iu.next()
+            u.y -= dp(0.8f)
+            u.sisa--
+            if (u.sisa <= 0) iu.remove()
+        }
         invalidate()
     }
 
     private fun jatuhkan() {
         // Balok pertama mendarat di landasan selebar arena.
         val bawah: Balok = tumpukan.lastOrNull()
-            ?: Balok(dp(10f), width - dp(20f))
+            ?: Balok(dp(10f), width - dp(20f), false)
         val kiriBaru = max(gerakKiri, bawah.kiri)
         val kananBaru = min(gerakKiri + gerakLebar, bawah.kiri + bawah.lebar)
         val tumpang = kananBaru - kiriBaru
         if (tumpang <= dp(4f)) {
-            // Melenceng total: balok jatuh, permainan usai.
             akhiri()
             return
         }
+        val h = tinggiBalok()
+        val yAtas = yDasar() - (tumpukan.size + 1) * h + geserKamera
         val geser = abs(gerakKiri - bawah.kiri)
         if (geser <= dp(5f)) {
-            // Pas di tengah: lebar utuh + bonus sempurna.
-            tumpukan.add(Balok(bawah.kiri, bawah.lebar))
+            // Pas di tengah: lebar utuh, balok emas, streak naik.
+            tumpukan.add(Balok(bawah.kiri, bawah.lebar, true))
             sempurna++
-            kilauSempurna = 28
+            beruntun++
+            popups.add(
+                Popup(
+                    bawah.kiri + bawah.lebar / 2f, yAtas - dp(8f),
+                    if (beruntun > 1) "⭐ SEMPURNA ×$beruntun!"
+                    else "⭐ SEMPURNA!", 30
+                )
+            )
+            ledakkan(
+                bawah.kiri + bawah.lebar / 2f, yAtas, EMAS_GELAP, 14
+            )
         } else {
-            tumpukan.add(Balok(kiriBaru, tumpang))
+            tumpukan.add(Balok(kiriBaru, tumpang, false))
+            beruntun = 0
+            ledakkan(kiriBaru + tumpang / 2f, yAtas, 0xFFCDBFF5.toInt(), 6)
         }
         jumlahBalok = tumpukan.size
+        tekanSisa = 6
         onBerubah?.invoke()
-        val teratas = tumpukan.last()
-        siapkanBalokBaru(teratas.lebar)
+        siapkanBalokBaru(tumpukan.last().lebar)
         invalidate()
+    }
+
+    private fun ledakkan(x: Float, y: Float, warna: Int, jumlah: Int) {
+        repeat(jumlah) {
+            partikels.add(
+                Partikel(
+                    x, y,
+                    (Random.nextFloat() - 0.5f) * dp(3.6f),
+                    -Random.nextFloat() * dp(2.6f),
+                    14 + Random.nextInt(10),
+                    warna,
+                    dp(1.8f + Random.nextFloat() * 2.2f)
+                )
+            )
+        }
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -154,38 +240,125 @@ class TumpukView(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val h = tinggiBalok()
-        // Kamera: tumpukan tinggi digeser ke bawah.
-        val tinggiTumpuk = (tumpukan.size + 1) * h
-        val geser = max(0f, tinggiTumpuk - height * 0.62f)
-        // Landasan.
+        val geser = geserKamera
+        // Langit malam gradasi.
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, height.toFloat(),
+            0xFF1B1040.toInt(), 0xFF0D0722.toInt(), Shader.TileMode.CLAMP
+        )
         paint.style = Paint.Style.FILL
+        canvas.drawRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), paint)
+        paint.shader = null
+        // Bintang-bintang (pola tetap dari seed).
+        paint.color = 0xFFFFFFFF.toInt()
+        val rndBintang = Random(11)
+        repeat(36) {
+            val bx = rndBintang.nextFloat() * width
+            val by = rndBintang.nextFloat() * height * 0.7f
+            paint.alpha = 60 + rndBintang.nextInt(120)
+            canvas.drawCircle(bx, by, dp(1.1f), paint)
+        }
+        paint.alpha = 255
+        // Siluet kota di dasar.
+        paint.color = 0xFF120A2A.toInt()
+        val rndKota = Random(42)
+        var gx = 0f
+        while (gx < width) {
+            val gw = dp(22f + rndKota.nextFloat() * 30f)
+            val gh = dp(14f + rndKota.nextFloat() * 30f)
+            canvas.drawRect(
+                RectF(gx, height - gh, gx + gw - dp(2f), height.toFloat()),
+                paint
+            )
+            gx += gw
+        }
+        // Landasan.
         paint.color = 0xFF3D2C73.toInt()
         val landas = RectF(
             dp(10f), yDasar() + geser, width - dp(10f), yDasar() + geser + h
         )
         canvas.drawRoundRect(landas, dp(8f), dp(8f), paint)
-        // Balok yang sudah tertumpuk.
+        // Balok tertumpuk (yang teratas memantul saat baru mendarat).
         for ((i, b) in tumpukan.withIndex()) {
-            paint.color = WARNA[i % WARNA.size]
-            val y = yDasar() - (i + 1) * h + geser
-            val r = RectF(b.kiri, y, b.kiri + b.lebar, y + h - dp(2f))
-            canvas.drawRoundRect(r, dp(6f), dp(6f), paint)
-        }
-        // Balok yang sedang berjalan.
-        if (berjalan) {
-            paint.color = WARNA[tumpukan.size % WARNA.size]
-            val y = yDasar() - (tumpukan.size + 1) * h + geser
-            val r = RectF(
-                gerakKiri, y, gerakKiri + gerakLebar, y + h - dp(2f)
+            val pasangan = WARNA[i % WARNA.size]
+            val terang = if (b.emas) EMAS_TERANG else pasangan.first
+            val gelap = if (b.emas) EMAS_GELAP else pasangan.second
+            var hh = h - dp(2f)
+            var y = yDasar() - (i + 1) * h + geser
+            if (i == tumpukan.lastIndex && tekanSisa > 0) {
+                val skala = 1f - 0.20f * (tekanSisa / 6f)
+                val hBaru = hh * skala
+                y += hh - hBaru
+                hh = hBaru
+            }
+            paint.shader = LinearGradient(
+                0f, y, 0f, y + hh, terang, gelap, Shader.TileMode.CLAMP
             )
+            val r = RectF(b.kiri, y, b.kiri + b.lebar, y + hh)
             canvas.drawRoundRect(r, dp(6f), dp(6f), paint)
+            paint.shader = null
         }
-        // Kilau "SEMPURNA!".
-        if (kilauSempurna > 0) {
-            paint.color = 0xFFFFC93D.toInt()
-            paint.textSize = dp(24f)
-            paint.textAlign = Paint.Align.CENTER
-            canvas.drawText("⭐ SEMPURNA!", width / 2f, dp(44f), paint)
+        // Balok berjalan + bayangannya di atas tumpukan.
+        if (berjalan) {
+            val pasangan = WARNA[tumpukan.size % WARNA.size]
+            val y = yDasar() - (tumpukan.size + 1) * h + geser
+            paint.color = 0x55000000
+            val bayang = RectF(
+                gerakKiri, y + h + dp(3f),
+                gerakKiri + gerakLebar, y + h + dp(7f)
+            )
+            canvas.drawRoundRect(bayang, dp(4f), dp(4f), paint)
+            paint.shader = LinearGradient(
+                0f, y, 0f, y + h, pasangan.first, pasangan.second,
+                Shader.TileMode.CLAMP
+            )
+            val r = RectF(gerakKiri, y, gerakKiri + gerakLebar, y + h - dp(2f))
+            canvas.drawRoundRect(r, dp(6f), dp(6f), paint)
+            paint.shader = null
         }
+        // Partikel.
+        for (p in partikels) {
+            paint.color = p.warna
+            paint.alpha = (p.sisa * 10).coerceIn(0, 255)
+            canvas.drawCircle(p.x, p.y, p.ukuran, paint)
+        }
+        paint.alpha = 255
+        // Teks melayang.
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = dp(19f)
+        paint.color = 0xFFFFC93D.toInt()
+        for (u in popups) {
+            paint.alpha = (u.sisa * 8).coerceIn(0, 255)
+            canvas.drawText(u.teks, u.x, u.y, paint)
+        }
+        paint.alpha = 255
+        gambarMeter(canvas)
+    }
+
+    /** Meter tinggi di sisi kanan: capaian vs rekor. */
+    private fun gambarMeter(canvas: Canvas) {
+        val x = width - dp(16f)
+        val yAtas = height * 0.16f
+        val yBawah = height * 0.78f
+        val patokan = max(20, max(rekor, jumlahBalok))
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = dp(3f)
+        paint.color = 0xFF3D2C73.toInt()
+        canvas.drawLine(x, yAtas, x, yBawah, paint)
+        paint.style = Paint.Style.FILL
+        val frac = jumlahBalok.toFloat() / patokan
+        val yIsi = yBawah - (yBawah - yAtas) * frac
+        paint.color = 0xFFFFC93D.toInt()
+        canvas.drawLine(x, yIsi, x, yBawah, paint)
+        canvas.drawCircle(x, yIsi, dp(4.5f), paint)
+        if (rekor > 0) {
+            val yRekor = yBawah - (yBawah - yAtas) * (rekor.toFloat() / patokan)
+            paint.color = 0xFFFFFFFF.toInt()
+            canvas.drawLine(x - dp(6f), yRekor, x + dp(6f), yRekor, paint)
+        }
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = dp(10f)
+        paint.color = 0xFFCDBFF5.toInt()
+        canvas.drawText("🏆$rekor", x, yAtas - dp(8f), paint)
     }
 }

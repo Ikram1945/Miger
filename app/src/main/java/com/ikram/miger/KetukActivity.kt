@@ -55,9 +55,15 @@ class KetukActivity : AppCompatActivity() {
     }
 
     private fun segarkanHud() {
-        tvSkor.text = "🪙 ${arena.skor}  ${"❤️".repeat(arena.nyawa)}"
-        tvWaktu.text =
+        var teks = "🪙 ${arena.skor}  ${"❤️".repeat(arena.nyawa)}"
+        if (arena.perisai) teks += " 🛡️"
+        if (arena.combo >= 5) teks += " 🔥×${arena.pengganda()}"
+        tvSkor.text = teks
+        tvWaktu.text = if (arena.frenzySisaMs > 0L) {
+            "⭐ FRENZY!"
+        } else {
             "⏱️ ${(arena.sisaMs + 999) / 1000} dtk"
+        }
     }
 
     private fun selesai() {

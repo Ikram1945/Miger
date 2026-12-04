@@ -106,6 +106,16 @@ class DuelActivity : AppCompatActivity() {
         tvSkor.text =
             "🤖 ${(arena.progresBot * 100).toInt()}%   •   " +
                 "🏃 ${(arena.progresKamu * 100).toInt()}%"
+        val fase = arena.teksFase()
+        if (bertanding && fase != null) {
+            tvStatus.text =
+                if (fase == "GO!") "🏁 GO! KETUK!"
+                else "Bersiap… $fase"
+        } else if (bertanding && arena.boostSisa > 0) {
+            tvStatus.text = "🔥 BOOST! Melaju kencang!"
+        } else if (bertanding) {
+            tvStatus.text = "🏁 Balapan berjalan — KETUK!"
+        }
     }
 
     private fun mulaiDuel() {

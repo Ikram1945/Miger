@@ -39,10 +39,16 @@ class ReaksiActivity : AppCompatActivity() {
             arena.mulai()
         }
         btnAmbil.setOnClickListener { arena.akhiri() }
+        arena.rekor = DataMiger.rekorTumpuk
         arena.onBerubah = {
             tvInfo.text =
                 "🧱 ${arena.jumlahBalok} balok • " +
-                    "⭐ sempurna ${arena.sempurna}×"
+                    "⭐ sempurna ${arena.sempurna}×" +
+                    if (arena.beruntun > 1) {
+                        " (beruntun ${arena.beruntun}×!)"
+                    } else {
+                        ""
+                    }
         }
         arena.onSelesai = { selesai() }
         tvInfo.text =
@@ -70,6 +76,7 @@ class ReaksiActivity : AppCompatActivity() {
             pesan += "\n🏆 REKOR BARU!"
         }
         pesan += " • Rekor: ${DataMiger.rekorTumpuk} balok"
+        arena.rekor = DataMiger.rekorTumpuk
         tvInfo.text = pesan
         btnAksi.text = "▶ MAIN LAGI"
         btnAksi.isEnabled = true
