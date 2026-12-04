@@ -1,6 +1,5 @@
 package com.ikram.miger
 
-import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -35,7 +34,7 @@ class ReaksiActivity : AppCompatActivity() {
         if (fase == Fase.TUNGGU) {
             fase = Fase.SIAP
             waktuHijau = System.currentTimeMillis()
-            panel.setBackgroundColor(Color.parseColor("#16C784"))
+            panel.setBackgroundResource(R.drawable.bg_panel_hijau)
             panel.text = "KETUK!"
         }
     }
@@ -64,7 +63,7 @@ class ReaksiActivity : AppCompatActivity() {
                     "belum ada"
                 } +
                 ". 3 percobaan, diambil tercepat."
-        panel.setBackgroundColor(Color.parseColor("#241A47"))
+        panel.setBackgroundResource(R.drawable.bg_panel_netral)
         panel.text = "Tekan MULAI"
     }
 
@@ -86,7 +85,7 @@ class ReaksiActivity : AppCompatActivity() {
     private fun mulaiPercobaan() {
         percobaan++
         fase = Fase.TUNGGU
-        panel.setBackgroundColor(Color.parseColor("#EA3943"))
+        panel.setBackgroundResource(R.drawable.bg_panel_merah)
         panel.text = "Tunggu hijau… ($percobaan/3)"
         handler.postDelayed(penyala, Random.nextLong(1200, 4200))
     }
@@ -96,7 +95,7 @@ class ReaksiActivity : AppCompatActivity() {
             Fase.TUNGGU -> {
                 handler.removeCallbacks(penyala)
                 fase = Fase.IDLE
-                panel.setBackgroundColor(Color.parseColor("#241A47"))
+                panel.setBackgroundResource(R.drawable.bg_panel_netral)
                 panel.text = "Terlalu cepat! 💀"
                 tvHasil.text =
                     "Kena jebakan — sesi batal. Tekan MULAI lagi."
@@ -117,7 +116,7 @@ class ReaksiActivity : AppCompatActivity() {
 
     private fun selesaikanSesi() {
         fase = Fase.SELESAI
-        panel.setBackgroundColor(Color.parseColor("#241A47"))
+        panel.setBackgroundResource(R.drawable.bg_panel_netral)
         panel.text = "Selesai!"
         val t = terbaik
         val hadiah = when {
@@ -129,6 +128,7 @@ class ReaksiActivity : AppCompatActivity() {
         }
         DataMiger.tambahKoin(hadiah)
         DataMiger.totalMain++
+        DataMiger.misiMini++
         DataMiger.tambahXp(10)
         var pesan = "⚡ Reaksi terbaikmu $t ms → +$hadiah koin!"
         if (DataMiger.rekorReaksi == 0 || t < DataMiger.rekorReaksi) {

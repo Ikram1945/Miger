@@ -84,8 +84,8 @@ class SlotActivity : AppCompatActivity() {
 
     private fun tampilkanSaldo() {
         tvKoin.text =
-            "🪙 ${formatAngka.format(DataMiger.koin)} koin • " +
-                "🎟️ ${DataMiger.tiket} tiket"
+            "🪙 ${formatAngka.format(DataMiger.koin)} • " +
+                "🎟️ ${DataMiger.tiket}"
     }
 
     private fun simbolAcak(): String {
@@ -110,6 +110,7 @@ class SlotActivity : AppCompatActivity() {
         DataMiger.tambahKoin(-BIAYA_SPIN)
         DataMiger.totalSpin++
         DataMiger.totalMain++
+        DataMiger.misiSpin++
         berputar = true
         btnSpin.isEnabled = false
         tvHasil.text = "Berputar…"

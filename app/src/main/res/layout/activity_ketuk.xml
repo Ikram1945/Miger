@@ -4,7 +4,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#17102E"
+    android:background="@drawable/bg_lobi"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -75,15 +75,16 @@
         android:layout_height="0dp"
         android:layout_marginTop="12dp"
         android:layout_weight="1"
-        android:background="#241A47">
+        android:background="@drawable/bg_arena">
 
         <TextView
             android:id="@+id/targetKetuk"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            android:background="@drawable/bg_target"
             android:gravity="center"
             android:text="🎯"
-            android:textSize="48sp" />
+            android:textSize="44sp" />
     </FrameLayout>
 
     <com.google.android.material.button.MaterialButton

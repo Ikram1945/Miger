@@ -2,6 +2,7 @@ package com.ikram.miger
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -10,9 +11,10 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * LOBI MIGER: saldo koin & tiket emas, level pemain,
- * bonus harian, dan pintu ke semua permainan — slot,
- * duel bot, dua mini-game, dan penukaran hadiah.
+ * LOBI MIGER ala MaGer: bilah atas berisi avatar, level,
+ * dan pil saldo koin/tiket; banner promosi dengan bonus
+ * harian; kisi kartu permainan warna-warni; kartu tukar
+ * hadiah; dan Misi Harian yang bisa diklaim hadiahnya.
  * Semua lawan adalah bot; semua hadiah virtual.
  */
 class MainActivity : AppCompatActivity() {
@@ -22,6 +24,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvLevel: TextView
     private lateinit var tvStatistik: TextView
     private lateinit var btnBonus: MaterialButton
+    private val tvMisi = mutableListOf<TextView>()
+    private val btnMisi = mutableListOf<MaterialButton>()
 
     private val formatAngka =
         NumberFormat.getIntegerInstance(Locale("in", "ID"))
@@ -36,19 +40,19 @@ class MainActivity : AppCompatActivity() {
         tvStatistik = findViewById(R.id.tvStatistikLobby)
         btnBonus = findViewById(R.id.btnBonus)
 
-        findViewById<MaterialButton>(R.id.btnSlot).setOnClickListener {
+        findViewById<LinearLayout>(R.id.cardSlot).setOnClickListener {
             startActivity(Intent(this, SlotActivity::class.java))
         }
-        findViewById<MaterialButton>(R.id.btnDuel).setOnClickListener {
+        findViewById<LinearLayout>(R.id.cardDuel).setOnClickListener {
             startActivity(Intent(this, DuelActivity::class.java))
         }
-        findViewById<MaterialButton>(R.id.btnKetuk).setOnClickListener {
+        findViewById<LinearLayout>(R.id.cardKetuk).setOnClickListener {
             startActivity(Intent(this, KetukActivity::class.java))
         }
-        findViewById<MaterialButton>(R.id.btnReaksi).setOnClickListener {
+        findViewById<LinearLayout>(R.id.cardReaksi).setOnClickListener {
             startActivity(Intent(this, ReaksiActivity::class.java))
         }
-        findViewById<MaterialButton>(R.id.btnTukar).setOnClickListener {
+        findViewById<LinearLayout>(R.id.cardTukar).setOnClickListener {
             startActivity(Intent(this, TukarActivity::class.java))
         }
         btnBonus.setOnClickListener {
@@ -70,6 +74,25 @@ class MainActivity : AppCompatActivity() {
             tampilkan()
         }
 
+        val idTvMisi = listOf(R.id.tvMisi1, R.id.tvMisi2, R.id.tvMisi3)
+        val idBtnMisi = listOf(R.id.btnMisi1, R.id.btnMisi2, R.id.btnMisi3)
+        for ((i, m) in DataMiger.misiHarian.withIndex()) {
+            tvMisi.add(findViewById(idTvMisi[i]))
+            val b = findViewById<MaterialButton>(idBtnMisi[i])
+            btnMisi.add(b)
+            b.setOnClickListener {
+                if (DataMiger.klaimMisi(m)) {
+                    DataMiger.simpan(this)
+                    Toast.makeText(
+                        this,
+                        "📋 Misi selesai: ${m.teks} — hadiah masuk!",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                tampilkan()
+            }
+        }
+
         DataMiger.muat(this)
         tampilkan()
     }
@@ -86,8 +109,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun tampilkan() {
-        tvKoin.text = "🪙 ${formatAngka.format(DataMiger.koin)} koin"
-        tvTiket.text = "🎟️ ${formatAngka.format(DataMiger.tiket)} tiket emas"
+        tvKoin.text = "🪙 ${formatAngka.format(DataMiger.koin)}"
+        tvTiket.text = "🎟️ ${formatAngka.format(DataMiger.tiket)}"
         tvLevel.text =
             "Level ${DataMiger.level()} • XP ${DataMiger.xp}"
         tvStatistik.text =
@@ -102,9 +125,35 @@ class MainActivity : AppCompatActivity() {
                     "belum ada"
                 }
         btnBonus.text = if (DataMiger.bisaKlaimHarian()) {
-            "🎁 Klaim Bonus Harian (+${DataMiger.BONUS_KOIN} koin)"
+            "🎁 Klaim Bonus (+${DataMiger.BONUS_KOIN} koin)"
         } else {
-            "✅ Bonus Harian Sudah Diklaim"
+            "✅ Bonus Sudah Diklaim"
+        }
+        for ((i, m) in DataMiger.misiHarian.withIndex()) {
+            val progres = minOf(DataMiger.progresMisi(m.id), m.target)
+            val hadiah = buildString {
+                if (m.hadiahKoin > 0) append("+${m.hadiahKoin} koin")
+                if (m.hadiahTiket > 0) {
+                    if (isNotEmpty()) append(" ")
+                    append("+${m.hadiahTiket} tiket")
+                }
+            }
+            tvMisi[i].text = "${m.teks} ($progres/${m.target}) • $hadiah"
+            val b = btnMisi[i]
+            when {
+                DataMiger.misiSudahKlaim(m) -> {
+                    b.text = "✅"
+                    b.isEnabled = false
+                }
+                DataMiger.misiSelesai(m) -> {
+                    b.text = "Klaim"
+                    b.isEnabled = true
+                }
+                else -> {
+                    b.text = "🔒"
+                    b.isEnabled = false
+                }
+            }
         }
     }
 }

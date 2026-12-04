@@ -29,6 +29,15 @@ data class Hadiah(
     val hargaTiket: Int
 )
 
+/** Satu misi harian ala MaGer ("Tugas Harian"). */
+data class Misi(
+    val id: Int,
+    val teks: String,
+    val target: Int,
+    val hadiahKoin: Long,
+    val hadiahTiket: Int
+)
+
 object DataMiger {
 
     private const val PREF = "miger"
@@ -66,6 +75,57 @@ object DataMiger {
         Hadiah("game", "🎮 Voucher Game Rp20.000 (virtual)", 1_200),
         Hadiah("mahkota", "👑 Mahkota Miger (koleksi)", 2_000)
     )
+
+    // ===== Misi harian (diatur ulang tiap ganti tanggal) =====
+
+    /** Tanggal misi yang sedang berjalan (yyyy-MM-dd). */
+    var misiTanggal: String = ""
+    var misiSpin: Int = 0
+    var misiDuelMenang: Int = 0
+    var misiMini: Int = 0
+
+    /** Id misi yang hadiahnya sudah diklaim, dipisah koma. */
+    var misiKlaim: String = ""
+
+    val misiHarian: List<Misi> = listOf(
+        Misi(1, "Putar Slot Miger 3 kali", 3, 30L, 0),
+        Misi(2, "Menangkan 1 duel vs bot", 1, 0L, 1),
+        Misi(3, "Selesaikan 2 mini-game", 2, 40L, 0)
+    )
+
+    fun progresMisi(id: Int): Int = when (id) {
+        1 -> misiSpin
+        2 -> misiDuelMenang
+        3 -> misiMini
+        else -> 0
+    }
+
+    fun misiSelesai(m: Misi): Boolean = progresMisi(m.id) >= m.target
+
+    fun misiSudahKlaim(m: Misi): Boolean =
+        m.id.toString() in misiKlaim.split(",")
+
+    /** Klaim hadiah misi; false bila belum selesai / sudah diklaim. */
+    fun klaimMisi(m: Misi): Boolean {
+        if (!misiSelesai(m) || misiSudahKlaim(m)) return false
+        misiKlaim = (misiKlaim.split(",").filter { it.isNotEmpty() } +
+            m.id.toString()).joinToString(",")
+        tambahKoin(m.hadiahKoin)
+        tiket += m.hadiahTiket
+        return true
+    }
+
+    /** Ganti tanggal → semua misi mulai dari nol lagi. */
+    private fun cekTanggalMisi() {
+        val t = hariIni()
+        if (misiTanggal != t) {
+            misiTanggal = t
+            misiSpin = 0
+            misiDuelMenang = 0
+            misiMini = 0
+            misiKlaim = ""
+        }
+    }
 
     fun level(): Int = xp / 500 + 1
 
@@ -122,6 +182,12 @@ object DataMiger {
         if (mentah.isNotEmpty()) {
             hadiahSaya.addAll(mentah.split(","))
         }
+        misiTanggal = p.getString("misiTanggal", "") ?: ""
+        misiSpin = p.getInt("misiSpin", 0)
+        misiDuelMenang = p.getInt("misiDuelMenang", 0)
+        misiMini = p.getInt("misiMini", 0)
+        misiKlaim = p.getString("misiKlaim", "") ?: ""
+        cekTanggalMisi()
     }
 
     fun simpan(c: Context) {
@@ -136,6 +202,11 @@ object DataMiger {
         e.putInt("rekorReaksi", rekorReaksi)
         e.putString("klaimTerakhir", klaimTerakhir)
         e.putString("hadiahSaya", hadiahSaya.joinToString(","))
+        e.putString("misiTanggal", misiTanggal)
+        e.putInt("misiSpin", misiSpin)
+        e.putInt("misiDuelMenang", misiDuelMenang)
+        e.putInt("misiMini", misiMini)
+        e.putString("misiKlaim", misiKlaim)
         e.apply()
     }
 }

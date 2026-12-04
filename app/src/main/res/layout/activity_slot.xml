@@ -1,111 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SLOT MIGER: tiga gulungan + tabel bayaran. -->
-<LinearLayout
+<!--
+    SLOT MIGER: kabinet mesin slot — deretan lampu,
+    judul emas, tiga jendela gulungan putih, tombol putar
+    besar, dan kartu tabel bayaran.
+-->
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#17102E"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@drawable/bg_lobi">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical"
+        android:padding="14dp">
 
-        <TextView
-            android:id="@+id/btnKembaliSlot"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="#241A47"
-            android:gravity="center"
-            android:text="←"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:text="🎰 Slot Miger"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnKembaliSlot"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_kartu"
+                android:gravity="center"
+                android:text="←"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="Slot Miger"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvKoinSlot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_pil"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp"
+                android:text="🪙 0"
+                android:textColor="#FFC93D"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Kabinet mesin -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_mesin_slot"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="🔴 🟡 🟢 🔵 🟣 🟠 🔴"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="★ MIGER SLOT ★"
+                android:textColor="#FFC93D"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvReel1"
+                    android:layout_width="86dp"
+                    android:layout_height="96dp"
+                    android:background="@drawable/bg_jendela_reel"
+                    android:gravity="center"
+                    android:text="🍒"
+                    android:textSize="46sp" />
+
+                <TextView
+                    android:id="@+id/tvReel2"
+                    android:layout_width="86dp"
+                    android:layout_height="96dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_jendela_reel"
+                    android:gravity="center"
+                    android:text="🍋"
+                    android:textSize="46sp" />
+
+                <TextView
+                    android:id="@+id/tvReel3"
+                    android:layout_width="86dp"
+                    android:layout_height="96dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_jendela_reel"
+                    android:gravity="center"
+                    android:text="⭐"
+                    android:textSize="46sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvHasilSlot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:text="Satu putaran: 20 koin. Semoga beruntung!"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSpin"
+                android:layout_width="match_parent"
+                android:layout_height="62dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="#FFC93D"
+                android:text="🎰 PUTAR — 20 KOIN"
+                android:textColor="#2A2000"
+                android:textSize="18sp" />
+        </LinearLayout>
+
+        <!-- Tabel bayaran -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_kartu"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="💰 Tabel Bayaran (tiga serangkai)"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingMultiplier="1.5"
+                android:text="🍒🍒🍒 60 koin • 🍋🍋🍋 100 koin\n⭐⭐⭐ 200 koin • 🪙🪙🪙 400 koin\n💎💎💎 1.000 koin + 2 tiket emas\n🎟️🎟️🎟️ JACKPOT 5 tiket emas + 50 koin\nDua simbol sama: 10 koin"
+                android:textColor="#CDBFF5"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/tvKoinSlot"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="#241A47"
-        android:padding="12dp"
-        android:text="🪙 0 koin"
-        android:textColor="#FFC93D"
-        android:textSize="15sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
-        android:background="#241A47"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:padding="18dp">
-
-        <TextView
-            android:id="@+id/tvReel1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="10dp"
-            android:text="🍒"
-            android:textSize="52sp" />
-
-        <TextView
-            android:id="@+id/tvReel2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="10dp"
-            android:text="🍋"
-            android:textSize="52sp" />
-
-        <TextView
-            android:id="@+id/tvReel3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:padding="10dp"
-            android:text="⭐"
-            android:textSize="52sp" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/tvHasilSlot"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:gravity="center"
-        android:text="Satu putaran: 20 koin. Semoga beruntung!"
-        android:textColor="#FFFFFF"
-        android:textSize="15sp" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSpin"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="14dp"
-        android:backgroundTint="#FFC93D"
-        android:text="PUTAR (20 koin)"
-        android:textColor="#2A2000"
-        android:textSize="16sp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
-        android:lineSpacingMultiplier="1.5"
-        android:text="Tabel bayaran (tiga serangkai):\n🍒🍒🍒 60 koin • 🍋🍋🍋 100 koin\n⭐⭐⭐ 200 koin • 🪙🪙🪙 400 koin\n💎💎💎 1.000 koin + 2 tiket emas\n🎟️🎟️🎟️ 5 tiket emas + 50 koin\nDua simbol sama: 10 koin"
-        android:textColor="#B8AEDD"
-        android:textSize="13sp" />
-</LinearLayout>
+</ScrollView>

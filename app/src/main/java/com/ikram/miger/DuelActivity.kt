@@ -131,8 +131,8 @@ class DuelActivity : AppCompatActivity() {
 
     private fun tampilkanSaldo() {
         tvKoin.text =
-            "🪙 ${formatAngka.format(DataMiger.koin)} koin • " +
-                "🎟️ ${DataMiger.tiket} tiket"
+            "🪙 ${formatAngka.format(DataMiger.koin)} • " +
+                "🎟️ ${DataMiger.tiket}"
     }
 
     private fun tampilkanInfo() {
@@ -181,6 +181,7 @@ class DuelActivity : AppCompatActivity() {
                 val hadiah = tingkat.biaya * 2 * 9 / 10
                 DataMiger.tambahKoin(hadiah)
                 DataMiger.totalMenang++
+                DataMiger.misiDuelMenang++
                 DataMiger.tambahXp(15)
                 var ekstra = ""
                 if (Random.nextDouble() < tingkat.peluangTiket) {

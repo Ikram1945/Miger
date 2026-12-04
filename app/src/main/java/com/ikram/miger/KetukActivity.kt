@@ -114,6 +114,7 @@ class KetukActivity : AppCompatActivity() {
         val hadiah = minOf(skor.toLong(), MAKS_KOIN)
         DataMiger.tambahKoin(hadiah)
         DataMiger.totalMain++
+        DataMiger.misiMini++
         DataMiger.tambahXp(10)
         var pesan = "🎯 $skor ketukan → +$hadiah koin!"
         if (skor > DataMiger.rekorKetuk) {
