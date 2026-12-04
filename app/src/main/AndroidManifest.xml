@@ -13,5 +13,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".SlotActivity" android:exported="false" />
+        <activity android:name=".DuelActivity" android:exported="false" />
+        <activity android:name=".KetukActivity" android:exported="false" />
+        <activity android:name=".ReaksiActivity" android:exported="false" />
+        <activity android:name=".TukarActivity" android:exported="false" />
     </application>
 </manifest>

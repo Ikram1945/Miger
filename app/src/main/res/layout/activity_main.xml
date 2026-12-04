@@ -1,22 +1,138 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
+<!--
+    LOBI MIGER: saldo koin & tiket, level, bonus harian,
+    dan pintu ke slot, duel bot, mini-game, tukar hadiah.
+-->
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="#17102E">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="@string/hello_world"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall"/>
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:contentDescription="@string/fab_description"
-        android:src="@android:drawable/ic_input_add"/>
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🎮 MIGER"
+            android:textColor="#FFC93D"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Game santai lawan bot — kumpulkan koin &amp; tiket emas, tukarkan dengan hadiah (virtual)."
+            android:textColor="#B8AEDD"
+            android:textSize="13sp" />
+
+        <!-- Kartu saldo -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="#241A47"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:id="@+id/tvKoinLobby"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🪙 0 koin"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvTiketLobby"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="🎟️ 0 tiket emas"
+                android:textColor="#FFC93D"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvLevelLobby"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Level 1 • XP 0"
+                android:textColor="#B8AEDD"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBonus"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="14dp"
+            android:backgroundTint="#16C784"
+            android:text="🎁 Klaim Bonus Harian (+300 koin)"
+            android:textColor="#06281A" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSlot"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#FFC93D"
+            android:text="🎰 Slot Miger"
+            android:textColor="#2A2000" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDuel"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#7C4DFF"
+            android:text="⚔️ Duel Ketuk vs Bot"
+            android:textColor="#FFFFFF" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnKetuk"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#FF6D8A"
+            android:text="🎯 Ketuk Cepat"
+            android:textColor="#FFFFFF" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnReaksi"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#4FA3FF"
+            android:text="⚡ Reaksi Kilat"
+            android:textColor="#0A1633" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTukar"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#241A47"
+            android:text="🎁 Tukar Hadiah (Tiket Emas)"
+            android:textColor="#FFC93D"
+            app:strokeColor="#FFC93D"
+            app:strokeWidth="1dp" />
+
+        <TextView
+            android:id="@+id/tvStatistikLobby"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:lineSpacingMultiplier="1.4"
+            android:text="Statistik"
+            android:textColor="#B8AEDD"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
