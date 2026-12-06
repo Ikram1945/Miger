@@ -38,6 +38,22 @@ data class Misi(
     val hadiahTiket: Int
 )
 
+/**
+ * Satu MISI ACAK untuk satu sesi mini-game: digambar ulang
+ * setiap kali pemain masuk permainan dari START MISI, jadi
+ * misi berikutnya tidak pernah bisa ditebak sama.
+ * [jenis] dimaknai per permainan (lihat generatornya di
+ * DataMiger); [waktuMs] hanya dipakai permainan yang
+ * batas waktunya tidak tetap.
+ */
+data class MisiAcak(
+    val jenis: Int,
+    val teks: String,
+    val target: Int,
+    val hadiahKoin: Long,
+    val waktuMs: Long = 0L
+)
+
 object DataMiger {
 
     private const val PREF = "miger"
@@ -126,6 +142,111 @@ object DataMiger {
             misiMini = 0
             misiKlaim = ""
         }
+    }
+
+    // ===== Mode MISI ACAK (sejak v5 satu-satunya jalan masuk mini-game) =====
+    //
+    // Lobi tak lagi punya menu per mini-game: satu tombol START MISI
+    // memilih permainan secara ACAK, dan setiap masuk permainan,
+    // MISINYA DIGAMBAR ULANG (jenis + target + hadiah berubah-ubah,
+    // tak pernah bisa ditebak sama). Berhasil sebelum waktu habis
+    // = menang (hadiah koin dari undian + XP); waktu habis / target
+    // tak tercapai = gagal (hanya XP hiburan). Duel versi misi:
+    // TANPA biaya masuk (permainan dipilih acak — pemain tak boleh
+    // dipaksa bertaruh) dan tingkat botnya ikut diacak.
+
+    const val MISI_XP_MENANG = 25
+    const val MISI_XP_GAGAL = 5
+
+    /** Catat satu misi selesai dimainkan; dipanggil tiap mini-game. */
+    fun catatMisi(menang: Boolean, hadiahKoin: Long) {
+        totalMain++
+        misiMini++
+        if (menang) {
+            totalMenang++
+            tambahKoin(hadiahKoin)
+            tambahXp(MISI_XP_MENANG)
+        } else {
+            tambahXp(MISI_XP_GAGAL)
+        }
+    }
+
+    /**
+     * Undian misi Tangkap Koin (arena selalu 30 detik):
+     * jenis 0 = kumpulkan poin, 1 = tangkap tiket,
+     * 2 = kumpulkan poin TANPA kena bom (nyawa tetap 3).
+     */
+    fun misiTangkapAcak(): MisiAcak =
+        when (kotlin.random.Random.nextInt(3)) {
+            0 -> {
+                val t = listOf(30, 40, 50, 60).random()
+                val h = when (t) {
+                    30 -> 50L
+                    40 -> 75L
+                    50 -> 100L
+                    else -> 125L
+                }
+                MisiAcak(0, "🎯 Kumpulkan $t poin dalam 30 detik!", t, h, 30_000L)
+            }
+            1 -> {
+                val t = listOf(2, 3).random()
+                MisiAcak(
+                    1, "🎯 Tangkap $t tiket 🎟️ yang jatuh!", t,
+                    if (t == 2) 75L else 110L, 30_000L
+                )
+            }
+            else -> {
+                val t = listOf(25, 35).random()
+                MisiAcak(
+                    2, "🎯 Kumpulkan $t poin TANPA kena bom sekali pun!", t,
+                    if (t == 25) 75L else 110L, 30_000L
+                )
+            }
+        }
+
+    /**
+     * Undian misi Tumpuk Balok: jenis 0 = susun balok
+     * (waktu 6 detik per balok target), 1 = jatuhan
+     * SEMPURNA dalam 60 detik.
+     */
+    fun misiTumpukAcak(): MisiAcak =
+        if (kotlin.random.Random.nextInt(2) == 0) {
+            val t = listOf(8, 10, 12, 14).random()
+            val h = when (t) {
+                8 -> 50L
+                10 -> 75L
+                12 -> 100L
+                else -> 125L
+            }
+            MisiAcak(
+                0, "🎯 Susun $t balok sebelum waktu habis!", t, h,
+                t * 6_000L
+            )
+        } else {
+            val t = listOf(2, 3, 4).random()
+            val h = when (t) {
+                2 -> 75L
+                3 -> 110L
+                else -> 140L
+            }
+            MisiAcak(
+                1, "🎯 Capai $t jatuhan SEMPURNA dalam 60 detik!", t, h,
+                60_000L
+            )
+        }
+
+    /**
+     * Undian misi Duel Balapan: tingkat bot diacak
+     * (jenis = indeks tingkat 0 Pemula / 1 Pro / 2 Bandar);
+     * makin kuat botnya, makin besar hadiahnya.
+     */
+    fun misiDuelAcak(): MisiAcak {
+        val tier = kotlin.random.Random.nextInt(3)
+        val nama = listOf("🌱 Pemula", "🔥 Pro", "👑 Bandar")[tier]
+        val hadiah = listOf(50L, 75L, 125L)[tier]
+        return MisiAcak(
+            tier, "🎯 Kalahkan bot $nama ke garis finis!", 1, hadiah
+        )
     }
 
     fun level(): Int = xp / 500 + 1

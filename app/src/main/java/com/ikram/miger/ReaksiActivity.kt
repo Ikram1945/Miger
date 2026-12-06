@@ -1,15 +1,21 @@
 package com.ikram.miger
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 
 /**
- * TUMPUK BALOK (dulu "Reaksi Kilat"): ketuk layar untuk
- * menjatuhkan balok yang berjalan; susun setinggi mungkin
- * sebelum lebar habis terpotong. Hadiah 4 koin per balok
- * + 3 per jatuhan sempurna (maks 160). Lihat [TumpukView].
+ * TUMPUK BALOK (dulu "Reaksi Kilat") — kini selalu MODE
+ * MISI ACAK (masuknya dari START MISI di lobi): ketuk
+ * layar untuk menjatuhkan balok yang berjalan; misinya
+ * DIGAMBAR ULANG tiap sesi oleh [DataMiger.misiTumpukAcak]
+ * (susun N balok / capai N jatuhan sempurna, masing-masing
+ * dengan batas waktunya). Target tercapai → misi langsung
+ * dinilai berhasil; tumpukan runtuh atau waktu habis
+ * sebelum target = gagal. Lihat [TumpukView].
  */
 class ReaksiActivity : AppCompatActivity() {
 
@@ -18,10 +24,34 @@ class ReaksiActivity : AppCompatActivity() {
     private lateinit var btnAksi: MaterialButton
     private lateinit var btnAmbil: MaterialButton
 
+    /** Misi sesi ini — digambar sekali saat layar dibuka. */
+    private lateinit var misi: MisiAcak
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var sisaDetik: Int = 0
+    private var berjalan: Boolean = false
+    private var sudahSelesai: Boolean = false
+    private var waktuHabis: Boolean = false
+
+    private val hitungMundur = object : Runnable {
+        override fun run() {
+            if (!berjalan) return
+            sisaDetik--
+            segarkanInfo()
+            if (sisaDetik <= 0) {
+                waktuHabis = true
+                arena.akhiri()
+                return
+            }
+            handler.postDelayed(this, 1000L)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reaksi)
         DataMiger.muat(this)
+        misi = DataMiger.misiTumpukAcak()
 
         arena = findViewById(R.id.arenaTumpuk)
         tvInfo = findViewById(R.id.tvInfoReaksi)
@@ -31,46 +61,82 @@ class ReaksiActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btnKembaliReaksi).setOnClickListener {
             finish()
         }
+        btnAmbil.text = "✔ Akhiri & Nilai Misi"
         btnAksi.setOnClickListener {
             btnAksi.isEnabled = false
             btnAmbil.isEnabled = true
-            tvInfo.text =
-                "Ketuk arena saat balok melintas di atas tumpukan!"
+            sudahSelesai = false
+            waktuHabis = false
+            berjalan = true
+            sisaDetik = (misi.waktuMs / 1000L).toInt()
+            handler.postDelayed(hitungMundur, 1000L)
             arena.mulai()
+            segarkanInfo()
         }
         btnAmbil.setOnClickListener { arena.akhiri() }
         arena.rekor = DataMiger.rekorTumpuk
         arena.onBerubah = {
-            tvInfo.text =
-                "🧱 ${arena.jumlahBalok} balok • " +
-                    "⭐ sempurna ${arena.sempurna}×" +
-                    if (arena.beruntun > 1) {
-                        " (beruntun ${arena.beruntun}×!)"
-                    } else {
-                        ""
-                    }
+            segarkanInfo()
+            // Target tercapai di tengah jalan → nilai sekarang juga.
+            if (berjalan && !sudahSelesai && tercapai()) {
+                arena.akhiri()
+            }
         }
         arena.onSelesai = { selesai() }
         tvInfo.text =
-            "Rekor: ${DataMiger.rekorTumpuk} balok • Ketuk untuk " +
+            "${misi.teks} Hadiah: ${misi.hadiahKoin} koin • " +
+                "Rekor: ${DataMiger.rekorTumpuk} balok • Ketuk untuk " +
                 "menjatuhkan balok — yang menggantung terpotong!"
     }
 
+    /** Apakah target misi sesi ini sudah tercapai saat ini. */
+    private fun tercapai(): Boolean = when (misi.jenis) {
+        0 -> arena.jumlahBalok >= misi.target
+        else -> arena.sempurna >= misi.target
+    }
+
     override fun onPause() {
+        berjalan = false
+        handler.removeCallbacks(hitungMundur)
         arena.berhenti()
         DataMiger.simpan(this)
         super.onPause()
     }
 
+    private fun segarkanInfo() {
+        if (sudahSelesai) return
+        val progres = when (misi.jenis) {
+            0 -> "🧱 ${arena.jumlahBalok}/${misi.target} balok"
+            else -> "⭐ sempurna ${arena.sempurna}/${misi.target}"
+        }
+        var teks = "⏱️ $sisaDetik dtk • $progres • " +
+            "🧱 ${arena.jumlahBalok} balok"
+        if (arena.beruntun > 1) {
+            teks += " (beruntun ${arena.beruntun}×!)"
+        }
+        tvInfo.text = teks
+    }
+
     private fun selesai() {
+        if (sudahSelesai) return
+        sudahSelesai = true
+        berjalan = false
+        handler.removeCallbacks(hitungMundur)
         val balok = arena.jumlahBalok
-        val hadiah = minOf(balok * 4L + arena.sempurna * 3L, 160L)
-        DataMiger.tambahKoin(hadiah)
-        DataMiger.totalMain++
-        DataMiger.misiMini++
-        DataMiger.tambahXp(10)
-        var pesan =
-            "🧱 Tumpukan runtuh di $balok balok → +$hadiah koin"
+        val menang = tercapai()
+        DataMiger.catatMisi(menang, misi.hadiahKoin)
+        val progres = when (misi.jenis) {
+            0 -> "$balok/${misi.target} balok"
+            else -> "sempurna ${arena.sempurna}/${misi.target} " +
+                "($balok balok)"
+        }
+        var pesan = if (menang) {
+            "🏆 MISI BERHASIL! $progres → +${misi.hadiahKoin} koin"
+        } else if (waktuHabis) {
+            "⏰ WAKTU HABIS! Baru $progres — misi gagal."
+        } else {
+            "💀 Misi berakhir di $progres — target tak tercapai."
+        }
         if (balok > DataMiger.rekorTumpuk) {
             DataMiger.rekorTumpuk = balok
             pesan += "\n🏆 REKOR BARU!"
@@ -78,7 +144,7 @@ class ReaksiActivity : AppCompatActivity() {
         pesan += " • Rekor: ${DataMiger.rekorTumpuk} balok"
         arena.rekor = DataMiger.rekorTumpuk
         tvInfo.text = pesan
-        btnAksi.text = "▶ MAIN LAGI"
+        btnAksi.text = "▶ MISI LAGI"
         btnAksi.isEnabled = true
         btnAmbil.isEnabled = false
         DataMiger.simpan(this)

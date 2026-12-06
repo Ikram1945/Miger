@@ -13,8 +13,10 @@ import java.util.Locale
 /**
  * LOBI MIGER ala MaGer: bilah atas berisi avatar, level,
  * dan pil saldo koin/tiket; banner promosi dengan bonus
- * harian; kisi kartu permainan warna-warni; kartu tukar
- * hadiah; dan Misi Harian yang bisa diklaim hadiahnya.
+ * harian; kartu Slot dan kartu START MISI (satu-satunya
+ * jalan ke mini-game: permainan dipilih acak dan membawa
+ * misi berwaktu); kartu tukar hadiah; dan Misi Harian
+ * yang bisa diklaim hadiahnya.
  * Semua lawan adalah bot; semua hadiah virtual.
  */
 class MainActivity : AppCompatActivity() {
@@ -43,14 +45,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.cardSlot).setOnClickListener {
             startActivity(Intent(this, SlotActivity::class.java))
         }
-        findViewById<LinearLayout>(R.id.cardDuel).setOnClickListener {
-            startActivity(Intent(this, DuelActivity::class.java))
-        }
-        findViewById<LinearLayout>(R.id.cardKetuk).setOnClickListener {
-            startActivity(Intent(this, KetukActivity::class.java))
-        }
-        findViewById<LinearLayout>(R.id.cardReaksi).setOnClickListener {
-            startActivity(Intent(this, ReaksiActivity::class.java))
+        findViewById<LinearLayout>(R.id.cardMisi).setOnClickListener {
+            mulaiMisiAcak()
         }
         findViewById<LinearLayout>(R.id.cardTukar).setOnClickListener {
             startActivity(Intent(this, TukarActivity::class.java))
@@ -95,6 +91,32 @@ class MainActivity : AppCompatActivity() {
 
         DataMiger.muat(this)
         tampilkan()
+    }
+
+    /**
+     * START MISI: mini-game dipilih ACAK (Tangkap Koin /
+     * Tumpuk Balok / Duel Balapan). Tiap permainan membawa
+     * misi berwaktunya sendiri — berhasil sebelum waktu
+     * habis berarti menang, kehabisan waktu berarti gagal.
+     * Menu per mini-game sengaja dihapus (perintah pengguna).
+     */
+    private fun mulaiMisiAcak() {
+        val tujuan = listOf(
+            KetukActivity::class.java,
+            ReaksiActivity::class.java,
+            DuelActivity::class.java
+        )
+        val nama = listOf(
+            "🎯 Tangkap Koin", "🧱 Tumpuk Balok", "🏁 Duel Balapan"
+        )
+        val i = kotlin.random.Random.nextInt(tujuan.size)
+        Toast.makeText(
+            this,
+            "🎲 Misi acak: ${nama[i]} — selesaikan misinya " +
+                "sebelum waktu habis!",
+            Toast.LENGTH_LONG
+        ).show()
+        startActivity(Intent(this, tujuan[i]))
     }
 
     override fun onResume() {

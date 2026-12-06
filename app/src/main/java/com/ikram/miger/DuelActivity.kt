@@ -1,6 +1,7 @@
 package com.ikram.miger
 
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
@@ -9,12 +10,15 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * DUEL vs BOT — BALAPAN KETUK 1 vs 1 ala MaGer: pilih
- * tingkat, bayar koin masuk, lalu ketuk tombol secepat
- * mungkin untuk mengalahkan bot ke garis finis. Menang
- * dibayar 2× modal dipotong 10% dan berpeluang dapat
- * tiket emas; seri mengembalikan modal. Lihat
- * [DuelRaceView] untuk arenanya.
+ * DUEL vs BOT — BALAPAN KETUK 1 vs 1 — kini selalu MODE
+ * MISI ACAK (masuknya dari START MISI di lobi): misinya
+ * mengalahkan bot ke garis finis sebelum batas waktu
+ * balapan (25 detik) habis, dan TINGKAT BOTNYA DIGAMBAR
+ * ULANG tiap sesi oleh [DataMiger.misiDuelAcak] (Pemula /
+ * Pro / Bandar — hadiah ikut naik). Karena permainan
+ * dipilih ACAK oleh lobi, mode misi TANPA biaya masuk;
+ * menang dapat hadiah misi + peluang tiket emas tingkat
+ * itu, seri/kalah = misi gagal. Lihat [DuelRaceView].
  */
 class DuelActivity : AppCompatActivity() {
 
@@ -31,6 +35,9 @@ class DuelActivity : AppCompatActivity() {
         Tingkat("👑 Bandar — 150 koin", 150L, 0.0140f, 0.50f)
     )
 
+    /** Misi sesi ini — jenisnya = indeks tingkat bot yang diundi. */
+    private lateinit var misi: MisiAcak
+
     private lateinit var arena: DuelRaceView
     private lateinit var tvKoin: TextView
     private lateinit var tvStatus: TextView
@@ -42,13 +49,13 @@ class DuelActivity : AppCompatActivity() {
     private val formatAngka =
         NumberFormat.getIntegerInstance(Locale("in", "ID"))
 
-    private var pilihan: Int = 0
     private var bertanding: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_duel)
         DataMiger.muat(this)
+        misi = DataMiger.misiDuelAcak()
 
         arena = findViewById(R.id.arenaDuel)
         tvKoin = findViewById(R.id.tvKoinDuel)
@@ -60,25 +67,25 @@ class DuelActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btnKembaliDuel).setOnClickListener {
             finish()
         }
+        // Pilihan tingkat disembunyikan: mode misi mengundi
+        // tingkat botnya sendiri dan tidak memungut biaya masuk.
         val ids = listOf(R.id.btnTingkat1, R.id.btnTingkat2, R.id.btnTingkat3)
         for (i in tingkatList.indices) {
             val b = findViewById<MaterialButton>(ids[i])
             btnTingkat.add(b)
-            b.text = tingkatList[i].nama
-            b.setOnClickListener {
-                pilihan = i
-                arena.siapkan(tingkatList[i].kecepatanBot)
-                segarkanPilihan()
-            }
+            b.visibility = View.GONE
         }
         btnMulai.setOnClickListener { mulaiDuel() }
         btnTap.setOnClickListener { arena.tapPemain() }
         arena.onBerubah = { segarkanSkor() }
         arena.onSelesai = { hasil -> selesaiDuel(hasil) }
 
-        arena.siapkan(tingkatList[0].kecepatanBot)
+        arena.siapkan(tingkatList[misi.jenis].kecepatanBot)
         btnTap.isEnabled = false
-        segarkanPilihan()
+        tvStatus.text =
+            "${misi.teks} Hadiah: ${misi.hadiahKoin} koin • " +
+                "Gratis — tekan MULAI BALAPAN!"
+        segarkanSkor()
         tampilkanSaldo()
     }
 
@@ -86,20 +93,6 @@ class DuelActivity : AppCompatActivity() {
         arena.berhenti()
         DataMiger.simpan(this)
         super.onPause()
-    }
-
-    private fun segarkanPilihan() {
-        for ((i, b) in btnTingkat.withIndex()) {
-            b.text = if (i == pilihan) {
-                "✅ ${tingkatList[i].nama}"
-            } else {
-                tingkatList[i].nama
-            }
-            b.isEnabled = !bertanding
-        }
-        tvStatus.text = "Tingkat dipilih: ${tingkatList[pilihan].nama}. " +
-            "Tekan MULAI BALAPAN!"
-        segarkanSkor()
     }
 
     private fun segarkanSkor() {
@@ -119,53 +112,37 @@ class DuelActivity : AppCompatActivity() {
     }
 
     private fun mulaiDuel() {
-        val t = tingkatList[pilihan]
-        if (DataMiger.koin < t.biaya) {
-            tvStatus.text =
-                "Koin kurang! Perlu ${t.biaya} koin — kumpulkan dulu " +
-                    "dari slot / mini-game / bonus harian."
-            return
-        }
-        DataMiger.tambahKoin(-t.biaya)
-        DataMiger.simpan(this)
-        tampilkanSaldo()
+        // Mode misi: tanpa biaya masuk (permainan dipilih acak).
         bertanding = true
         btnMulai.isEnabled = false
         btnTap.isEnabled = true
-        for (b in btnTingkat) b.isEnabled = false
         tvStatus.text = "🏁 Balapan dimulai — KETUK secepatnya!"
         arena.mulai()
     }
 
     private fun selesaiDuel(hasil: Int) {
-        val t = tingkatList[pilihan]
-        DataMiger.totalMain++
-        DataMiger.tambahXp(10)
+        val t = tingkatList[misi.jenis]
+        val menang = hasil == 1
+        DataMiger.catatMisi(menang, misi.hadiahKoin)
         val pesan = when (hasil) {
             1 -> {
-                val hadiah = t.biaya * 2 * 9 / 10
-                DataMiger.tambahKoin(hadiah)
-                DataMiger.totalMenang++
                 DataMiger.misiDuelMenang++
-                DataMiger.tambahXp(15)
-                var teks = "🏆 MENANG! +$hadiah koin"
+                var teks = "🏆 MISI BERHASIL! Menang dari bot → " +
+                    "+${misi.hadiahKoin} koin"
                 if (Random.nextFloat() < t.peluangTiket) {
                     DataMiger.tiket++
                     teks += " + 1 tiket emas 🎟️"
                 }
                 teks
             }
-            0 -> {
-                DataMiger.tambahKoin(t.biaya)
-                "🤝 SERI! Modal ${t.biaya} koin kembali."
-            }
-            else -> "💀 Bot duluan sampai finis. ${t.biaya} koin melayang."
+            0 -> "🤝 SERI! Tak ada yang finis tepat waktu — " +
+                "misi gagal (harus menang). Coba lagi!"
+            else -> "💀 KALAH — bot duluan sampai finis. Misi gagal."
         }
         tvStatus.text = pesan
         bertanding = false
         btnMulai.isEnabled = true
         btnTap.isEnabled = false
-        for (b in btnTingkat) b.isEnabled = true
         tampilkanSaldo()
         DataMiger.simpan(this)
     }

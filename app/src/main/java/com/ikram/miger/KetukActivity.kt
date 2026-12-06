@@ -6,10 +6,14 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 
 /**
- * TANGKAP KOIN (dulu "Ketuk Cepat"): geser keranjang
- * menangkap koin yang jatuh selama 30 detik. Skor jadi
- * koin (maks 150), tiap tiket tertangkap memberi peluang
- * tiket emas, dan rekor skor disimpan. Lihat
+ * TANGKAP KOIN (dulu "Ketuk Cepat") — kini selalu MODE
+ * MISI ACAK (masuknya dari START MISI di lobi): geser
+ * keranjang menangkap koin yang jatuh selama 30 detik;
+ * misinya DIGAMBAR ULANG tiap sesi oleh
+ * [DataMiger.misiTangkapAcak] (kumpulkan poin / tangkap
+ * tiket / poin tanpa kena bom). Berhasil dapat hadiah
+ * misi, gagal tidak; tiket yang tertangkap tetap jadi
+ * tiket emas dan rekor skor tetap disimpan. Lihat
  * [TangkapKoinView] untuk mesin permainannya.
  */
 class KetukActivity : AppCompatActivity() {
@@ -20,10 +24,14 @@ class KetukActivity : AppCompatActivity() {
     private lateinit var tvInfo: TextView
     private lateinit var btnMulai: MaterialButton
 
+    /** Misi sesi ini — digambar sekali saat layar dibuka. */
+    private lateinit var misi: MisiAcak
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ketuk)
         DataMiger.muat(this)
+        misi = DataMiger.misiTangkapAcak()
 
         arena = findViewById(R.id.arenaTangkap)
         tvSkor = findViewById(R.id.tvSkorKetuk)
@@ -44,8 +52,9 @@ class KetukActivity : AppCompatActivity() {
         arena.onSelesai = { selesai() }
         segarkanHud()
         tvInfo.text =
-            "Rekor: ${DataMiger.rekorTangkap} • Tangkap koinnya, " +
-                "hindari bomnya (3 nyawa)."
+            "${misi.teks} Hadiah: ${misi.hadiahKoin} koin • " +
+                "Rekor: ${DataMiger.rekorTangkap} • " +
+                "Tangkap koinnya, hindari bomnya (3 nyawa)."
     }
 
     override fun onPause() {
@@ -68,15 +77,24 @@ class KetukActivity : AppCompatActivity() {
 
     private fun selesai() {
         val skor = arena.skor
-        val hadiahKoin = minOf(skor.toLong(), 150L)
-        DataMiger.tambahKoin(hadiahKoin)
-        DataMiger.totalMain++
-        DataMiger.misiMini++
-        DataMiger.tambahXp(10)
+        val menang = when (misi.jenis) {
+            0 -> skor >= misi.target
+            1 -> arena.tiketTertangkap >= misi.target
+            else -> skor >= misi.target && arena.nyawa >= 3
+        }
+        DataMiger.catatMisi(menang, misi.hadiahKoin)
         val tiketBonus = minOf(arena.tiketTertangkap, 2)
         DataMiger.tiket += tiketBonus
-        var pesan =
-            "⏰ Selesai! Skor $skor → +$hadiahKoin koin"
+        val progres = when (misi.jenis) {
+            0 -> "Skor $skor/${misi.target}"
+            1 -> "Tiket ${arena.tiketTertangkap}/${misi.target}"
+            else -> "Skor $skor/${misi.target}, nyawa ${arena.nyawa}/3"
+        }
+        var pesan = if (menang) {
+            "🏆 MISI BERHASIL! $progres → +${misi.hadiahKoin} koin"
+        } else {
+            "💀 MISI GAGAL — $progres. Coba lagi!"
+        }
         if (tiketBonus > 0) {
             pesan += " + $tiketBonus tiket emas"
         }
