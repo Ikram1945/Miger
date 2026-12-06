@@ -48,6 +48,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.cardMisi).setOnClickListener {
             mulaiMisiAcak()
         }
+        findViewById<LinearLayout>(R.id.cardPerang).setOnClickListener {
+            startActivity(Intent(this, PerangActivity::class.java))
+        }
         findViewById<LinearLayout>(R.id.cardTukar).setOnClickListener {
             startActivity(Intent(this, TukarActivity::class.java))
         }
@@ -95,22 +98,24 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * START MISI: mini-game dipilih ACAK (Tangkap Koin /
-     * Tumpuk Balok / Duel Balapan / Lompat Rintangan).
-     * Tiap permainan membawa misi berwaktunya sendiri —
-     * berhasil sebelum waktu habis berarti menang,
-     * kehabisan waktu berarti gagal. Menu per mini-game
-     * sengaja dihapus (perintah pengguna).
+     * Tumpuk Balok / Duel Balapan / Lompat Rintangan /
+     * Perang Pasukan). Tiap permainan membawa misi
+     * berwaktunya sendiri — berhasil sebelum waktu habis
+     * berarti menang, kehabisan waktu berarti gagal.
+     * Selain dari sini, Perang Pasukan juga punya kartu
+     * menunya sendiri di lobi (perintah pengguna).
      */
     private fun mulaiMisiAcak() {
         val tujuan = listOf(
             KetukActivity::class.java,
             ReaksiActivity::class.java,
             DuelActivity::class.java,
-            LompatActivity::class.java
+            LompatActivity::class.java,
+            PerangActivity::class.java
         )
         val nama = listOf(
             "🎯 Tangkap Koin", "🧱 Tumpuk Balok", "🏁 Duel Balapan",
-            "🦊 Lompat Rintangan"
+            "🦊 Lompat Rintangan", "⚔️ Perang Pasukan"
         )
         val i = kotlin.random.Random.nextInt(tujuan.size)
         Toast.makeText(

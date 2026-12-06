@@ -18,6 +18,7 @@
         <activity android:name=".KetukActivity" android:exported="false" />
         <activity android:name=".ReaksiActivity" android:exported="false" />
         <activity android:name=".LompatActivity" android:exported="false" />
+        <activity android:name=".PerangActivity" android:exported="false" />
         <activity android:name=".TukarActivity" android:exported="false" />
     </application>
 </manifest>

@@ -98,6 +98,10 @@ object DataMiger {
     /** Rekor Lompat Rintangan: jarak terjauh (meter). */
     var rekorLompat: Int = 0
 
+    /** Rekor Perang Pasukan: kolam musuh terbesar yang
+     *  pernah dihancurkan dalam satu kemenangan. */
+    var rekorPerang: Long = 0L
+
     /** Tanggal klaim bonus terakhir (yyyy-MM-dd). */
     var klaimTerakhir: String = ""
 
@@ -314,6 +318,45 @@ object DataMiger {
             }
         }
 
+    /**
+     * Undian misi Perang Pasukan (selalu 90 detik):
+     * jenis 0 = jumlah setara, hancurkan musuh;
+     * 1 = menang dengan sisa pasukanmu minimal 35%
+     * (target = persennya); 2 = musuh 1,4× lebih besar.
+     */
+    fun misiPerangAcak(): MisiAcak =
+        when (kotlin.random.Random.nextInt(3)) {
+            0 -> MisiAcak(
+                0, "🎯 Jumlah setara — HANCURKAN pasukan musuh!",
+                0, 100L, 90_000L
+            )
+            1 -> MisiAcak(
+                1, "🎯 Menang dengan sisa pasukanmu minimal 35%!",
+                35, 140L, 90_000L
+            )
+            else -> MisiAcak(
+                2, "🎯 Musuh 1,4× lebih besar — HANCURKAN mereka!",
+                0, 175L, 90_000L
+            )
+        }
+
+    /**
+     * Undian jumlah pasukan Perang Pasukan: pasukanmu
+     * 40–90 ribu; musuh mengikuti jenis misi (setara /
+     * sedikit di bawahmu / 1,4× lipat), dibulatkan ke
+     * ratusan. Mengembalikan (pasukanmu, pasukanMusuh).
+     */
+    fun undiPasukanPerang(jenis: Int): Pair<Long, Long> {
+        val kamu = listOf(40_000L, 55_000L, 70_000L, 90_000L).random()
+        val faktor = when (jenis) {
+            0 -> 0.90 + kotlin.random.Random.nextDouble(0.15)
+            1 -> 0.95
+            else -> 1.40
+        }
+        val musuh = (kamu * faktor).toLong() / 100L * 100L
+        return kamu to musuh
+    }
+
     fun level(): Int = xp / 500 + 1
 
     fun tambahKoin(n: Long) {
@@ -365,6 +408,7 @@ object DataMiger {
         rekorTangkap = p.getInt("rekorTangkap", 0)
         rekorTumpuk = p.getInt("rekorTumpuk", 0)
         rekorLompat = p.getInt("rekorLompat", 0)
+        rekorPerang = p.getLong("rekorPerang", 0L)
         klaimTerakhir = p.getString("klaimTerakhir", "") ?: ""
         hadiahSaya.clear()
         val mentah = p.getString("hadiahSaya", "") ?: ""
@@ -391,6 +435,7 @@ object DataMiger {
         e.putInt("rekorTangkap", rekorTangkap)
         e.putInt("rekorTumpuk", rekorTumpuk)
         e.putInt("rekorLompat", rekorLompat)
+        e.putLong("rekorPerang", rekorPerang)
         e.putString("klaimTerakhir", klaimTerakhir)
         e.putString("hadiahSaya", hadiahSaya.joinToString(","))
         e.putString("misiTanggal", misiTanggal)
