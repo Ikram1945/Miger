@@ -23,10 +23,12 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * PERANG PASUKAN (PERANG-V9) — pertempuran massal ala
+ * PERANG PASUKAN (PERANG-V9.1) — pertempuran massal ala
  * Rise of Kingdoms versi Canvas 2D (perintah pengguna
  * 2026-12-06: pasang di Miger sebagai menu baru, TANPA
- * libGDX).
+ * libGDX). V9.1: jarak tempur dirapatkan (badan nyaris
+ * bersentuhan) dan barisan belakang MAJU mengisi baris
+ * depan yang gugur — formasi tak pernah bolong.
  *
  * Triknya sama seperti game aslinya: yang disimulasikan
  * adalah ANGKA pasukan (puluhan ribu per pihak, disimpan
@@ -71,6 +73,12 @@ class PerangView(
         val jx: Float,
         val jy: Float,
         val fase: Float,
+        /** Baris tampil saat ini (dianimasikan) dan sasarannya:
+         *  saat baris depan gugur, prajurit di belakangnya
+         *  MAJU mengisi (rapikanBarisan) — formasi tak pernah
+         *  bolong di depan. */
+        var posBaris: Float = baris.toFloat(),
+        var barisTarget: Int = baris,
         var keadaan: Int = HIDUP,
         var jatuhProg: Float = 0f,
         var matiSisa: Int = 0,
@@ -281,7 +289,7 @@ class PerangView(
         gerakkanPasukan()
         val celah = ky - my
         val sedangBentur = formasiSiap && !kamuHancur && !musuhHancur &&
-            celah <= dp(32f)
+            celah <= dp(19f)
         if (sedangBentur && !bertarung) {
             // Tabrakan! Momentum yang terkumpul jadi bonus.
             bertarung = true
@@ -296,7 +304,7 @@ class PerangView(
             }
             momentum = 0f
             jedaKejar = 0
-        } else if (!sedangBentur && bertarung && celah > dp(54f)) {
+        } else if (!sedangBentur && bertarung && celah > dp(42f)) {
             bertarung = false
             jedaKejar = 25
         }
@@ -352,15 +360,17 @@ class PerangView(
         val setengah = setengahFormasi()
         kx = kx.coerceIn(setengah + dp(8f), width - setengah - dp(8f))
         ky = ky.coerceIn(dp(150f), height - dalamFormasi() - dp(12f))
-        // Formasi tak boleh menembus formasi musuh.
-        ky = max(ky, my + dp(26f))
+        // Formasi tak boleh menembus formasi musuh — tapi
+        // jarak tempurnya RAPAT (badan nyaris bersentuhan,
+        // permintaan pengguna: jangan ada celah menganga).
+        ky = max(ky, my + dp(15f))
         // --- Musuh mengejar / menahan garis ---
         if (jedaKejar > 0) {
             jedaKejar--
         } else if (!bertarung) {
             val celah = ky - my
-            if (celah > dp(34f)) {
-                my += min(dp(2.3f), celah - dp(30f))
+            if (celah > dp(21f)) {
+                my += min(dp(2.3f), celah - dp(15f))
             }
             val geser = (kx - mx).coerceIn(-dp(1.2f), dp(1.2f))
             mx += geser
@@ -425,10 +435,12 @@ class PerangView(
         var perlu = hidup - targetHidup
         if (perlu <= 0) return
         perlu = min(perlu, 12)
-        val depan = daftar.filter { it.keadaan == HIDUP && it.baris <= 3 }
-            .shuffled()
-        val belakang = daftar.filter { it.keadaan == HIDUP && it.baris > 3 }
-            .shuffled()
+        val depan = daftar.filter {
+            it.keadaan == HIDUP && it.barisTarget <= 3
+        }.shuffled()
+        val belakang = daftar.filter {
+            it.keadaan == HIDUP && it.barisTarget > 3
+        }.shuffled()
         var iDepan = 0
         var iBelakang = 0
         while (perlu > 0) {
@@ -447,10 +459,31 @@ class PerangView(
             perlu--
             hidup--
         }
+        // Barisan belakang MAJU mengisi baris yang kosong.
+        rapikanBarisan(daftar)
+    }
+
+    /**
+     * Padatkan formasi per kolom: prajurit hidup diurutkan
+     * ulang dari baris 0 — yang di belakang maju ke depan
+     * (posBaris dianimasikan menuju barisTarget di
+     * perbaruiPrajurit, jadi mereka terlihat melangkah).
+     */
+    private fun rapikanBarisan(daftar: List<Prajurit>) {
+        for (kolom in 0 until KOLOM) {
+            val hidupKolom = daftar.filter {
+                it.kolom == kolom && it.keadaan == HIDUP
+            }.sortedBy { it.baris }
+            hidupKolom.forEachIndexed { indeks, p ->
+                p.barisTarget = indeks
+            }
+        }
     }
 
     private fun kilatkan(daftar: List<Prajurit>) {
-        val depan = daftar.filter { it.keadaan == HIDUP && it.baris <= 1 }
+        val depan = daftar.filter {
+            it.keadaan == HIDUP && it.barisTarget <= 1
+        }
         repeat(min(4, depan.size)) {
             if (depan.isNotEmpty()) {
                 depan[Random.nextInt(depan.size)].kilat = 3
@@ -490,6 +523,13 @@ class PerangView(
         for (p in daftar) {
             if (p.kilat > 0) p.kilat--
             when (p.keadaan) {
+                HIDUP -> {
+                    // Melangkah maju mengisi baris yang kosong.
+                    val selisih = p.barisTarget - p.posBaris
+                    if (abs(selisih) > 0.001f) {
+                        p.posBaris += selisih.coerceIn(-0.10f, 0.10f)
+                    }
+                }
                 JATUH -> {
                     if (p.jatuhProg < 1f) {
                         p.jatuhProg = min(1f, p.jatuhProg + 0.14f)
@@ -653,7 +693,7 @@ class PerangView(
         for (p in daftar) {
             if (p.keadaan == HILANG) continue
             val ox = (p.kolom - (KOLOM - 1) / 2f) * jarakK + p.jx
-            var oy = p.baris * jarakB * arah + p.jy
+            val oy = p.posBaris * jarakB * arah + p.jy
             var x = ax + ox
             var y = ay + oy
             if (p.keadaan == KABUR) {
@@ -661,8 +701,8 @@ class PerangView(
             }
             // Tusukan baris depan saat bertarung.
             var tusuk = 0f
-            if (p.keadaan == HIDUP && bertarung && p.baris <= 1) {
-                tusuk = max(0f, sin(tick * 0.55f + p.fase)) * dp(4.5f)
+            if (p.keadaan == HIDUP && bertarung && p.barisTarget <= 1) {
+                tusuk = max(0f, sin(tick * 0.55f + p.fase)) * dp(5.5f)
             }
             val yTusuk = y - arah * tusuk
             canvas.save()
