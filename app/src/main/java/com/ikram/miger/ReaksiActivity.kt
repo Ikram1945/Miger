@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 
@@ -143,10 +144,27 @@ class ReaksiActivity : AppCompatActivity() {
         }
         pesan += " • Rekor: ${DataMiger.rekorTumpuk} balok"
         arena.rekor = DataMiger.rekorTumpuk
-        tvInfo.text = pesan
-        btnAksi.text = "▶ MISI LAGI"
-        btnAksi.isEnabled = true
         btnAmbil.isEnabled = false
         DataMiger.simpan(this)
+        tampilDialogSelesai(menang, pesan)
+    }
+
+    /**
+     * Misi berakhir — menang atau gagal sama-sama ditutup
+     * dialog "Misi Selesai" yang mengantar pulang ke lobi.
+     * Tidak ada tombol misi lagi: misi berikutnya digambar
+     * dari START MISI di lobi.
+     */
+    private fun tampilDialogSelesai(menang: Boolean, pesan: String) {
+        if (isFinishing) return
+        AlertDialog.Builder(this)
+            .setTitle(
+                if (menang) "🏆 MISI SELESAI — BERHASIL!"
+                else "💀 MISI SELESAI — GAGAL"
+            )
+            .setMessage(pesan)
+            .setCancelable(false)
+            .setPositiveButton("🏠 Kembali ke Lobi") { _, _ -> finish() }
+            .show()
     }
 }

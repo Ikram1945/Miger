@@ -2,6 +2,7 @@ package com.ikram.miger
 
 import android.os.Bundle
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 
@@ -103,9 +104,26 @@ class KetukActivity : AppCompatActivity() {
             pesan += "\n🏆 REKOR BARU!"
         }
         pesan += " • Rekor: ${DataMiger.rekorTangkap}"
-        tvInfo.text = pesan
-        btnMulai.text = "▶ MAIN LAGI"
-        btnMulai.isEnabled = true
         DataMiger.simpan(this)
+        tampilDialogSelesai(menang, pesan)
+    }
+
+    /**
+     * Misi berakhir — menang atau gagal sama-sama ditutup
+     * dialog "Misi Selesai" yang mengantar pulang ke lobi.
+     * Tidak ada tombol main lagi: misi berikutnya digambar
+     * dari START MISI di lobi.
+     */
+    private fun tampilDialogSelesai(menang: Boolean, pesan: String) {
+        if (isFinishing) return
+        AlertDialog.Builder(this)
+            .setTitle(
+                if (menang) "🏆 MISI SELESAI — BERHASIL!"
+                else "💀 MISI SELESAI — GAGAL"
+            )
+            .setMessage(pesan)
+            .setCancelable(false)
+            .setPositiveButton("🏠 Kembali ke Lobi") { _, _ -> finish() }
+            .show()
     }
 }

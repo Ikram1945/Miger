@@ -9,69 +9,63 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import java.text.NumberFormat
 import java.util.Locale
-import kotlin.random.Random
 
 /**
- * SLOT MIGER: mesin slot 3 gulungan. Sekali putar
- * [BIAYA_SPIN] koin. Simbol berbobot — yang mahal lebih
- * langka. Tiga serangkai membayar sesuai tabel; pasangan
- * apa pun membayar kecil; tiga 💎 memberi tiket emas,
- * tiga 🎟️ memberi banyak tiket emas.
+ * SLOT MIGER ala Higgs Domino (FaFaFa): kotak 3×3 dengan
+ * 5 garis bayar, simbol 🌟 WILD, dan 🎟️ SCATTER yang
+ * memicu FREE SPIN (menang garis ×2). Taruhan total bisa
+ * dipilih (20/50/100/250); logika penilaian ada di
+ * [SlotMesin] yang murni. Free spin berjalan otomatis
+ * berantai; sisa free spin hanya hidup di ingatan —
+ * keluar dari layar di tengah rantai menghanguskannya.
  */
 class SlotActivity : AppCompatActivity() {
 
-    companion object {
-        const val BIAYA_SPIN = 20L
-        private val SIMBOL = listOf("🍒", "🍋", "⭐", "🪙", "💎", "🎟️")
-        private val BOBOT = intArrayOf(30, 26, 20, 13, 7, 4)
-
-        /** Bayaran koin untuk tiga serangkai, per simbol. */
-        private fun bayaranTiga(simbol: String): Long = when (simbol) {
-            "🍒" -> 60L
-            "🍋" -> 100L
-            "⭐" -> 200L
-            "🪙" -> 400L
-            "💎" -> 1_000L
-            "🎟️" -> 50L
-            else -> 0L
-        }
-
-        /** Tiket emas untuk tiga serangkai, per simbol. */
-        private fun tiketTiga(simbol: String): Int = when (simbol) {
-            "💎" -> 2
-            "🎟️" -> 5
-            else -> 0
-        }
-    }
-
     private lateinit var tvKoin: TextView
-    private lateinit var tvReel1: TextView
-    private lateinit var tvReel2: TextView
-    private lateinit var tvReel3: TextView
     private lateinit var tvHasil: TextView
+    private lateinit var tvFreeSpin: TextView
+    private lateinit var tvBet: TextView
     private lateinit var btnSpin: MaterialButton
+    private lateinit var btnBetMin: MaterialButton
+    private lateinit var btnBetPlus: MaterialButton
+    private val sel = mutableListOf<TextView>()
 
     private val handler = Handler(Looper.getMainLooper())
     private val formatAngka =
         NumberFormat.getIntegerInstance(Locale("in", "ID"))
     private var berputar = false
+    private var indeksBet = 0
+    private var freeSpinSisa = 0
+
+    private val taruhan: Long
+        get() = SlotMesin.TARUHAN[indeksBet]
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_slot)
 
         tvKoin = findViewById(R.id.tvKoinSlot)
-        tvReel1 = findViewById(R.id.tvReel1)
-        tvReel2 = findViewById(R.id.tvReel2)
-        tvReel3 = findViewById(R.id.tvReel3)
         tvHasil = findViewById(R.id.tvHasilSlot)
+        tvFreeSpin = findViewById(R.id.tvFreeSpinSlot)
+        tvBet = findViewById(R.id.tvBetSlot)
         btnSpin = findViewById(R.id.btnSpin)
+        btnBetMin = findViewById(R.id.btnBetMin)
+        btnBetPlus = findViewById(R.id.btnBetPlus)
+        val idSel = listOf(
+            R.id.tvSel1, R.id.tvSel2, R.id.tvSel3,
+            R.id.tvSel4, R.id.tvSel5, R.id.tvSel6,
+            R.id.tvSel7, R.id.tvSel8, R.id.tvSel9
+        )
+        for (id in idSel) sel.add(findViewById(id))
         findViewById<TextView>(R.id.btnKembaliSlot).setOnClickListener {
             finish()
         }
-        btnSpin.setOnClickListener { putar() }
+        btnSpin.setOnClickListener { putar(gratis = false) }
+        btnBetMin.setOnClickListener { ubahBet(-1) }
+        btnBetPlus.setOnClickListener { ubahBet(1) }
 
         DataMiger.muat(this)
+        segarkanBet()
         tampilkanSaldo()
     }
 
@@ -82,95 +76,145 @@ class SlotActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Rantai free spin yang terpotong jeda dilanjutkan;
+        // selain itu pastikan tombol putar tidak menggantung
+        // nonaktif gara-gara animasi yang terpotong.
+        if (!berputar && freeSpinSisa > 0) {
+            freeSpinSisa--
+            segarkanFreeSpin()
+            btnSpin.isEnabled = false
+            btnSpin.text = "🎁 FREE SPIN…"
+            handler.postDelayed({ putar(gratis = true) }, 800)
+        } else if (!berputar) {
+            segarkanBet()
+            btnSpin.isEnabled = true
+        }
+    }
+
     private fun tampilkanSaldo() {
         tvKoin.text =
             "🪙 ${formatAngka.format(DataMiger.koin)} • " +
                 "🎟️ ${DataMiger.tiket}"
     }
 
-    private fun simbolAcak(): String {
-        var r = Random.nextInt(BOBOT.sum())
-        for ((i, b) in BOBOT.withIndex()) {
-            if (r < b) return SIMBOL[i]
-            r -= b
-        }
-        return SIMBOL[0]
+    private fun ubahBet(arah: Int) {
+        if (berputar || freeSpinSisa > 0) return
+        indeksBet = (indeksBet + arah)
+            .coerceIn(0, SlotMesin.TARUHAN.size - 1)
+        segarkanBet()
     }
 
-    private fun putar() {
-        if (berputar) return
-        if (DataMiger.koin < BIAYA_SPIN) {
-            Toast.makeText(
-                this,
-                "Koin kurang! Klaim bonus harian atau menangkan permainan lain dulu.",
-                Toast.LENGTH_LONG
-            ).show()
-            return
+    private fun segarkanBet() {
+        tvBet.text = "Taruhan: ${formatAngka.format(taruhan)} koin " +
+            "(${formatAngka.format(taruhan / 5)} per garis)"
+        btnSpin.text = "🎰 PUTAR — ${formatAngka.format(taruhan)} KOIN"
+        btnBetMin.isEnabled = indeksBet > 0 && !berputar
+        btnBetPlus.isEnabled =
+            indeksBet < SlotMesin.TARUHAN.size - 1 && !berputar
+    }
+
+    private fun segarkanFreeSpin() {
+        tvFreeSpin.text = if (freeSpinSisa > 0) {
+            "🎁 FREE SPIN tersisa: $freeSpinSisa (kemenangan garis ×2!)"
+        } else {
+            ""
         }
-        DataMiger.tambahKoin(-BIAYA_SPIN)
-        DataMiger.totalSpin++
-        DataMiger.totalMain++
-        DataMiger.misiSpin++
+    }
+
+    private fun putar(gratis: Boolean) {
+        if (berputar) return
+        if (!gratis) {
+            if (DataMiger.koin < taruhan) {
+                Toast.makeText(
+                    this,
+                    "Koin kurang untuk taruhan " +
+                        "${formatAngka.format(taruhan)}! Turunkan " +
+                        "taruhan, klaim bonus harian, atau menangkan " +
+                        "misi dulu.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+            DataMiger.tambahKoin(-taruhan)
+            DataMiger.totalSpin++
+            DataMiger.totalMain++
+            DataMiger.misiSpin++
+        }
         berputar = true
         btnSpin.isEnabled = false
-        tvHasil.text = "Berputar…"
+        btnBetMin.isEnabled = false
+        btnBetPlus.isEnabled = false
+        tvHasil.text = if (gratis) "🎁 Free spin…" else "Berputar…"
         tampilkanSaldo()
 
-        val akhir = arrayOf(simbolAcak(), simbolAcak(), simbolAcak())
-        val reels = arrayOf(tvReel1, tvReel2, tvReel3)
-        // Animasi: semua gulungan berganti cepat, lalu
-        // berhenti satu per satu (reel 1, 2, 3).
+        val akhir = SlotMesin.gridAcak()
+        // Animasi: semua sel berganti cepat, lalu kolom
+        // berhenti satu per satu (kiri, tengah, kanan).
         var centang = 0
         val animasi = object : Runnable {
             override fun run() {
                 centang++
-                for ((i, tv) in reels.withIndex()) {
-                    val berhentiPada = 6 + i * 5
-                    if (centang < berhentiPada) {
-                        tv.text = simbolAcak()
+                for (i in 0 until 9) {
+                    val kolom = i % 3
+                    val berhentiPada = 6 + kolom * 5
+                    sel[i].text = if (centang < berhentiPada) {
+                        SlotMesin.simbolAcak()
                     } else {
-                        tv.text = akhir[i]
+                        akhir[i]
                     }
                 }
                 if (centang < 16) {
                     handler.postDelayed(this, 70)
                 } else {
-                    selesaikan(akhir)
+                    selesaikan(akhir, gratis)
                 }
             }
         }
         handler.post(animasi)
     }
 
-    private fun selesaikan(akhir: Array<String>) {
+    private fun selesaikan(akhir: List<String>, gratis: Boolean) {
         berputar = false
-        btnSpin.isEnabled = true
-        val (a, b, c) = akhir
-        var menangKoin = 0L
-        var menangTiket = 0
-        val pesan: String
-        if (a == b && b == c) {
-            menangKoin = bayaranTiga(a)
-            menangTiket = tiketTiga(a)
-            pesan = if (a == "🎟️") {
-                "🎟️🎟️🎟️ JACKPOT TIKET! +$menangTiket tiket emas!"
-            } else if (a == "💎") {
-                "💎💎💎 TIGA BERLIAN! +${formatAngka.format(menangKoin)} koin +$menangTiket tiket!"
-            } else {
-                "🎉 TIGA SERANGKAI $a! +${formatAngka.format(menangKoin)} koin!"
-            }
-            DataMiger.totalMenang++
-        } else if (a == b || b == c || a == c) {
-            menangKoin = 10L
-            pesan = "Dua sama — +10 koin. Lumayan!"
-        } else {
-            pesan = "Belum beruntung. Coba lagi!"
+        val hasil = SlotMesin.nilai(akhir, taruhan, sedangFreeSpin = gratis)
+        if (hasil.koin > 0) {
+            DataMiger.tambahKoin(hasil.koin)
+            if (!gratis) DataMiger.totalMenang++
         }
-        if (menangKoin > 0) DataMiger.tambahKoin(menangKoin)
-        if (menangTiket > 0) DataMiger.tiket += menangTiket
-        DataMiger.tambahXp(5)
+        val pesan = StringBuilder()
+        if (hasil.koin > 0) {
+            pesan.append(
+                "🎉 Menang ${formatAngka.format(hasil.koin)} koin " +
+                    "dari ${hasil.garisMenang} garis!"
+            )
+            if (gratis) pesan.append(" (free spin ×2)")
+        } else {
+            pesan.append("Belum beruntung. Coba lagi!")
+        }
+        if (hasil.scatter >= 3) {
+            DataMiger.tiket += hasil.scatter
+            freeSpinSisa += SlotMesin.FREE_SPIN_DARI_SCATTER
+            pesan.append(
+                "\n🎟️ SCATTER ×${hasil.scatter}! " +
+                    "+${hasil.scatter} tiket emas & " +
+                    "+${SlotMesin.FREE_SPIN_DARI_SCATTER} FREE SPIN!"
+            )
+        }
+        if (!gratis) DataMiger.tambahXp(5)
         DataMiger.simpan(this)
-        tvHasil.text = pesan
+        tvHasil.text = pesan.toString()
         tampilkanSaldo()
+        segarkanFreeSpin()
+        if (freeSpinSisa > 0) {
+            // Rantai free spin berjalan sendiri.
+            freeSpinSisa--
+            segarkanFreeSpin()
+            btnSpin.text = "🎁 FREE SPIN…"
+            handler.postDelayed({ putar(gratis = true) }, 1100)
+        } else {
+            segarkanBet()
+            btnSpin.isEnabled = true
+        }
     }
 }

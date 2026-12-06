@@ -3,6 +3,7 @@ package com.ikram.miger
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import java.text.NumberFormat
@@ -141,10 +142,29 @@ class DuelActivity : AppCompatActivity() {
         }
         tvStatus.text = pesan
         bertanding = false
-        btnMulai.isEnabled = true
         btnTap.isEnabled = false
         tampilkanSaldo()
         DataMiger.simpan(this)
+        tampilDialogSelesai(menang, pesan)
+    }
+
+    /**
+     * Misi berakhir — menang, seri, atau kalah sama-sama
+     * ditutup dialog "Misi Selesai" yang mengantar pulang
+     * ke lobi. Tidak ada tombol balapan lagi: misi
+     * berikutnya digambar dari START MISI di lobi.
+     */
+    private fun tampilDialogSelesai(menang: Boolean, pesan: String) {
+        if (isFinishing) return
+        AlertDialog.Builder(this)
+            .setTitle(
+                if (menang) "🏆 MISI SELESAI — BERHASIL!"
+                else "💀 MISI SELESAI — GAGAL"
+            )
+            .setMessage(pesan)
+            .setCancelable(false)
+            .setPositiveButton("🏠 Kembali ke Lobi") { _, _ -> finish() }
+            .show()
     }
 
     private fun tampilkanSaldo() {
