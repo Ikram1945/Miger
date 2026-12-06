@@ -17,10 +17,13 @@ import kotlin.random.Random
 /**
  * TANGKAP KOIN v2 — arkade tangkap ala MaGer dengan rasa
  * permainan modern: combo beruntun menaikkan pengganda,
- * power-up ⭐ (mode frenzy: skor ×2, keranjang lebar) dan
- * 🛡️ (perisai anti-bom), koin emas bernilai 5, partikel
- * dan teks skor melayang, latar bintang parallax dua lapis,
- * dan layar berguncang saat kena bom. 30 detik, 3 nyawa.
+ * power-up ⭐ (mode frenzy: skor ×2, keranjang lebar),
+ * 🛡️ (perisai anti-bom) dan ⏰ (+3 detik), koin emas
+ * bernilai 5, HUJAN KOIN sekali di tengah permainan, laju
+ * lahir yang menanjak, keranjang yang miring mengikuti
+ * geseran dan berdenyut saat menangkap, partikel dan teks
+ * skor melayang, latar bintang parallax dua lapis, dan
+ * layar berguncang saat kena bom. 30 detik, 3 nyawa.
  */
 class TangkapKoinView(
     context: Context,
@@ -36,7 +39,8 @@ class TangkapKoinView(
         var x: Float,
         var y: Float,
         var kecepatan: Float,
-        val jenis: Int, // 0 koin, 1 tiket, 2 bom, 3 bintang, 4 perisai
+        // 0 koin, 1 tiket, 2 bom, 3 bintang, 4 perisai, 5 jam (+waktu)
+        val jenis: Int,
         val nilai: Int,
         val fase: Float
     )
@@ -88,6 +92,12 @@ class TangkapKoinView(
     private var sejakSpawn: Long = 0L
     private var guncang: Int = 0
     private var waktuLatar: Float = 0f
+    /** Kemiringan keranjang mengikuti kecepatan geser (derajat). */
+    private var miring: Float = 0f
+    /** Denyut membesar sesaat setiap tangkapan. */
+    private var denyut: Int = 0
+    /** Hujan koin di tengah permainan sudah terjadi? */
+    private var badaiSudah: Boolean = false
 
     var onBerubah: (() -> Unit)? = null
     var onSelesai: (() -> Unit)? = null
@@ -118,6 +128,9 @@ class TangkapKoinView(
         sisaMs = DURASI_MS
         sejakSpawn = 0L
         guncang = 0
+        miring = 0f
+        denyut = 0
+        badaiSudah = false
         keranjangX = width / 2f
         targetX = keranjangX
         berjalan = true
@@ -137,13 +150,41 @@ class TangkapKoinView(
         sejakSpawn += JEDA_MS
         waktuLatar += 1f
         if (frenzySisaMs > 0L) frenzySisaMs -= JEDA_MS
-        if (sejakSpawn >= 440L) {
+        // Laju lahir menanjak: 440 ms di awal → 300 ms di akhir.
+        val interval = 440L - (DURASI_MS - sisaMs) * 140L / DURASI_MS
+        if (sejakSpawn >= interval) {
             sejakSpawn = 0L
             lahirkan()
         }
-        if (targetX >= 0f && keranjangX >= 0f) {
-            keranjangX += (targetX - keranjangX) * 0.4f
+        // Sekali di tengah permainan: HUJAN KOIN.
+        if (!badaiSudah && sisaMs <= DURASI_MS / 2) {
+            badaiSudah = true
+            repeat(6) { i ->
+                lahirkanTerjadwal(0, -dp(20f) - i * dp(26f))
+            }
+            popups.add(
+                Popup(width / 2f, dp(70f), "🌧️ HUJAN KOIN!", 40,
+                    0xFFFFC93D.toInt())
+            )
         }
+        if (targetX >= 0f && keranjangX >= 0f) {
+            val geser = targetX - keranjangX
+            keranjangX += geser * 0.4f
+            // Keranjang miring mengikuti kecepatan gesernya.
+            val targetMiring = (geser / dp(9f)).coerceIn(-15f, 15f)
+            miring += (targetMiring - miring) * 0.25f
+            // Jejak cahaya saat bergerak cepat.
+            if (abs(geser) > dp(26f) && waktuLatar % 2f == 0f) {
+                partikels.add(
+                    Partikel(
+                        keranjangX, height - dp(46f),
+                        -geser * 0.02f, -dp(0.4f),
+                        8, 0xFF7C4DFF.toInt(), dp(2.4f)
+                    )
+                )
+            }
+        }
+        if (denyut > 0) denyut--
         val radius = if (frenzySisaMs > 0L) dp(84f) else dp(54f)
         val yKeranjang = height - dp(64f)
         val iter = items.iterator()
@@ -172,6 +213,7 @@ class TangkapKoinView(
     }
 
     private fun tangkap(it: Item) {
+        denyut = 5
         when (it.jenis) {
             0, 1 -> {
                 combo++
@@ -214,6 +256,16 @@ class TangkapKoinView(
                         0xFFFFC93D.toInt())
                 )
                 ledakkan(it.x, it.y, 0xFFFFE066.toInt(), 12)
+            }
+            5 -> {
+                // Jam pasir: +3 detik waktu bermain.
+                sisaMs += 3_000L
+                popups.add(
+                    Popup(it.x, it.y - dp(10f), "⏰ +3 detik!", 30,
+                        0xFF7FE7F2.toInt())
+                )
+                ledakkan(it.x, it.y, 0xFF7FE7F2.toInt(), 10)
+                onBerubah?.invoke()
             }
             else -> {
                 perisai = true
@@ -267,16 +319,23 @@ class TangkapKoinView(
         val jenis = when {
             lempar < 0.03f -> 3
             lempar < 0.06f -> 4
-            lempar < 0.14f -> 1
-            lempar < 0.34f -> 2
+            lempar < 0.09f -> 5
+            lempar < 0.17f -> 1
+            lempar < 0.37f -> 2
             else -> 0
         }
+        lahirkanTerjadwal(jenis, -dp(20f))
+    }
+
+    /** Lahirkan satu item [jenis] pada ketinggian awal [y]. */
+    private fun lahirkanTerjadwal(jenis: Int, y: Float) {
+        if (width <= 0) return
         val faktor = 1f + (DURASI_MS - sisaMs).toFloat() / DURASI_MS * 0.7f
         val kecepatan = dp(2.1f + Random.nextFloat() * 1.4f) * faktor
         val x = dp(24f) + Random.nextFloat() * (width - dp(48f))
         val nilai = if (jenis == 0 && Random.nextFloat() < 0.12f) 5 else 1
         items.add(
-            Item(x, -dp(20f), kecepatan, jenis, nilai,
+            Item(x, y, kecepatan, jenis, nilai,
                 Random.nextFloat() * 6.28f)
         )
     }
@@ -353,6 +412,7 @@ class TangkapKoinView(
                 1 -> "🎟️"
                 2 -> "💣"
                 3 -> "⭐"
+                5 -> "⏰"
                 else -> "🛡️"
             }
             canvas.drawText(emoji, it.x + goyang + ox, it.y + oy, paint)
@@ -364,7 +424,9 @@ class TangkapKoinView(
             canvas.drawCircle(p.x + ox, p.y + oy, p.ukuran, paint)
         }
         paint.alpha = 255
-        // Keranjang (membesar saat frenzy; berpendar saat perisai).
+        // Keranjang (membesar saat frenzy; berpendar saat
+        // perisai; miring mengikuti geseran; berdenyut
+        // sesaat setiap tangkapan).
         if (perisai) {
             paint.color = 0x667FB5FF
             canvas.drawCircle(
@@ -372,9 +434,13 @@ class TangkapKoinView(
             )
         }
         paint.textSize = if (frenzySisaMs > 0L) dp(62f) else dp(52f)
-        canvas.drawText(
-            "🧺", keranjangX + ox, height - dp(34f) + oy, paint
-        )
+        canvas.save()
+        canvas.translate(keranjangX + ox, height - dp(40f) + oy)
+        canvas.rotate(miring)
+        val skalaDenyut = 1f + denyut * 0.035f
+        canvas.scale(skalaDenyut, skalaDenyut)
+        canvas.drawText("🧺", 0f, dp(8f), paint)
+        canvas.restore()
         // Teks skor melayang.
         paint.textSize = dp(17f)
         for (u in popups) {

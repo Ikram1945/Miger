@@ -20,10 +20,14 @@ import kotlin.random.Random
  * TUMPUK BALOK v2 — susun balok dengan rasa modern: balok
  * gradasi warna-warni di bawah langit malam berbintang dan
  * siluet kota, jatuhan sempurna beruntun memicu streak
- * (balok emas + partikel + teks melayang), balok yang baru
- * mendarat memantul halus, kamera mengikuti tumpukan dengan
- * easing, dan meter di sisi kanan membandingkan tinggimu
- * dengan rekor. Bagian yang menggantung tetap terpotong.
+ * (balok emas + partikel + teks melayang), balok berjalan
+ * MELAYANG lalu MELUNCUR JATUH dengan gravitasi saat
+ * diketuk (bukan teleportasi), menara BERAYUN dengan
+ * pegas teredam setiap pendaratan miring, debu pendaratan,
+ * balok yang baru mendarat memantul halus, kamera
+ * mengikuti tumpukan dengan easing, dan meter di sisi
+ * kanan membandingkan tinggimu dengan rekor. Bagian yang
+ * menggantung tetap terpotong.
  */
 class TumpukView(
     context: Context,
@@ -87,6 +91,18 @@ class TumpukView(
     private var geserKamera: Float = 0f
     private var tekanSisa: Int = 0
 
+    // Animasi jatuh: balok yang diketuk MELUNCUR dulu
+    // (gravitasi), tidak lagi berteleportasi ke tumpukan.
+    private var jatuhAktif: Boolean = false
+    private var jatuhKiri: Float = 0f
+    private var jatuhY: Float = 0f
+    private var jatuhV: Float = 0f
+
+    // Goyangan menara: pegas teredam yang terpicu setiap
+    // pendaratan tidak sempurna — menara berayun lalu diam.
+    private var ayunan: Float = 0f
+    private var ayunanV: Float = 0f
+
     var onBerubah: (() -> Unit)? = null
     var onSelesai: (() -> Unit)? = null
 
@@ -111,6 +127,9 @@ class TumpukView(
         beruntun = 0
         geserKamera = 0f
         tekanSisa = 0
+        jatuhAktif = false
+        ayunan = 0f
+        ayunanV = 0f
         berjalan = true
         siapkanBalokBaru(lebarAwal())
         handler.removeCallbacks(putaran)
@@ -126,6 +145,7 @@ class TumpukView(
 
     fun akhiri() {
         if (!berjalan) return
+        jatuhAktif = false
         berhenti()
         onSelesai?.invoke()
     }
@@ -140,15 +160,31 @@ class TumpukView(
     }
 
     private fun langkah() {
-        gerakKiri += arah * kecepatan
-        val maksKanan = width - gerakLebar - dp(6f)
-        if (gerakKiri >= maksKanan) {
-            gerakKiri = maksKanan
-            arah = -1f
-        } else if (gerakKiri <= dp(6f)) {
-            gerakKiri = dp(6f)
-            arah = 1f
+        if (!jatuhAktif) {
+            gerakKiri += arah * kecepatan
+            val maksKanan = width - gerakLebar - dp(6f)
+            if (gerakKiri >= maksKanan) {
+                gerakKiri = maksKanan
+                arah = -1f
+            } else if (gerakKiri <= dp(6f)) {
+                gerakKiri = dp(6f)
+                arah = 1f
+            }
+        } else {
+            // Balok meluncur: gravitasi menanjak sampai mendarat.
+            jatuhV += dp(0.85f)
+            jatuhY += jatuhV
+            val ySasaran = yDasar() - (tumpukan.size + 1) * tinggiBalok() +
+                geserKamera
+            if (jatuhY >= ySasaran) {
+                jatuhY = ySasaran
+                jatuhAktif = false
+                selesaikanJatuh()
+            }
         }
+        // Pegas goyangan menara (teredam).
+        ayunanV += -ayunan * 0.055f - ayunanV * 0.085f
+        ayunan += ayunanV
         // Kamera mengejar ketinggian tumpukan dengan halus.
         val h = tinggiBalok()
         val target = max(0f, (tumpukan.size + 1) * h - height * 0.62f)
@@ -173,12 +209,23 @@ class TumpukView(
         invalidate()
     }
 
-    private fun jatuhkan() {
+    /** Ketukan pemain: balok mulai MELUNCUR dari ketinggian hover. */
+    private fun mulaiJatuh() {
+        if (jatuhAktif) return
+        jatuhKiri = gerakKiri
+        jatuhY = yDasar() - (tumpukan.size + 1) * tinggiBalok() +
+            geserKamera - dp(46f)
+        jatuhV = dp(1.5f)
+        jatuhAktif = true
+    }
+
+    /** Balok mencapai tumpukan: nilai tumpang-tindihnya. */
+    private fun selesaikanJatuh() {
         // Balok pertama mendarat di landasan selebar arena.
         val bawah: Balok = tumpukan.lastOrNull()
             ?: Balok(dp(10f), width - dp(20f), false)
-        val kiriBaru = max(gerakKiri, bawah.kiri)
-        val kananBaru = min(gerakKiri + gerakLebar, bawah.kiri + bawah.lebar)
+        val kiriBaru = max(jatuhKiri, bawah.kiri)
+        val kananBaru = min(jatuhKiri + gerakLebar, bawah.kiri + bawah.lebar)
         val tumpang = kananBaru - kiriBaru
         if (tumpang <= dp(4f)) {
             akhiri()
@@ -186,7 +233,8 @@ class TumpukView(
         }
         val h = tinggiBalok()
         val yAtas = yDasar() - (tumpukan.size + 1) * h + geserKamera
-        val geser = abs(gerakKiri - bawah.kiri)
+        val geserBertanda = jatuhKiri - bawah.kiri
+        val geser = abs(geserBertanda)
         if (geser <= dp(5f)) {
             // Pas di tengah: lebar utuh, balok emas, streak naik.
             tumpukan.add(Balok(bawah.kiri, bawah.lebar, true))
@@ -206,7 +254,12 @@ class TumpukView(
             tumpukan.add(Balok(kiriBaru, tumpang, false))
             beruntun = 0
             ledakkan(kiriBaru + tumpang / 2f, yAtas, 0xFFCDBFF5.toInt(), 6)
+            // Menara berayun searah kelebihan gantungan.
+            ayunanV += (geserBertanda / dp(26f)).coerceIn(-2.2f, 2.2f)
         }
+        // Debu pendaratan di kedua ujung balok.
+        ledakkan(kiriBaru, yAtas + h, 0xFFB8AEDD.toInt(), 4)
+        ledakkan(kananBaru, yAtas + h, 0xFFB8AEDD.toInt(), 4)
         jumlahBalok = tumpukan.size
         tekanSisa = 6
         onBerubah?.invoke()
@@ -231,7 +284,7 @@ class TumpukView(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (berjalan && event.action == MotionEvent.ACTION_DOWN) {
-            jatuhkan()
+            mulaiJatuh()
             return true
         }
         return super.onTouchEvent(event)
@@ -278,7 +331,10 @@ class TumpukView(
             dp(10f), yDasar() + geser, width - dp(10f), yDasar() + geser + h
         )
         canvas.drawRoundRect(landas, dp(8f), dp(8f), paint)
-        // Balok tertumpuk (yang teratas memantul saat baru mendarat).
+        // Balok tertumpuk (yang teratas memantul saat baru
+        // mendarat; seluruh menara berayun oleh pegas ayunan,
+        // makin besar di makin tinggi).
+        val penyebutAyun = max(1, tumpukan.size)
         for ((i, b) in tumpukan.withIndex()) {
             val pasangan = WARNA[i % WARNA.size]
             val terang = if (b.emas) EMAS_TERANG else pasangan.first
@@ -291,30 +347,54 @@ class TumpukView(
                 y += hh - hBaru
                 hh = hBaru
             }
+            val offAyun = ayunan * ((i + 1).toFloat() / penyebutAyun) * dp(7f)
             paint.shader = LinearGradient(
                 0f, y, 0f, y + hh, terang, gelap, Shader.TileMode.CLAMP
             )
-            val r = RectF(b.kiri, y, b.kiri + b.lebar, y + hh)
+            val r = RectF(
+                b.kiri + offAyun, y, b.kiri + b.lebar + offAyun, y + hh
+            )
             canvas.drawRoundRect(r, dp(6f), dp(6f), paint)
             paint.shader = null
         }
-        // Balok berjalan + bayangannya di atas tumpukan.
+        // Balok aktif: meluncur jatuh, atau berjalan MELAYANG
+        // di atas tumpukan dengan bayangan di baris tujuannya.
         if (berjalan) {
             val pasangan = WARNA[tumpukan.size % WARNA.size]
-            val y = yDasar() - (tumpukan.size + 1) * h + geser
-            paint.color = 0x55000000
-            val bayang = RectF(
-                gerakKiri, y + h + dp(3f),
-                gerakKiri + gerakLebar, y + h + dp(7f)
-            )
-            canvas.drawRoundRect(bayang, dp(4f), dp(4f), paint)
-            paint.shader = LinearGradient(
-                0f, y, 0f, y + h, pasangan.first, pasangan.second,
-                Shader.TileMode.CLAMP
-            )
-            val r = RectF(gerakKiri, y, gerakKiri + gerakLebar, y + h - dp(2f))
-            canvas.drawRoundRect(r, dp(6f), dp(6f), paint)
-            paint.shader = null
+            val yTujuan = yDasar() - (tumpukan.size + 1) * h + geser
+            val offAyun = ayunan * dp(7f)
+            if (jatuhAktif) {
+                val regang = 1f + min(0.22f, jatuhV / dp(46f))
+                val hh = (h - dp(2f)) * regang
+                paint.shader = LinearGradient(
+                    0f, jatuhY, 0f, jatuhY + hh,
+                    pasangan.first, pasangan.second, Shader.TileMode.CLAMP
+                )
+                val r = RectF(
+                    jatuhKiri + offAyun, jatuhY,
+                    jatuhKiri + gerakLebar + offAyun, jatuhY + hh
+                )
+                canvas.drawRoundRect(r, dp(6f), dp(6f), paint)
+                paint.shader = null
+            } else {
+                val y = yTujuan - dp(46f)
+                paint.color = 0x55000000
+                val bayang = RectF(
+                    gerakKiri + offAyun, yTujuan + h + dp(1f),
+                    gerakKiri + gerakLebar + offAyun, yTujuan + h + dp(5f)
+                )
+                canvas.drawRoundRect(bayang, dp(4f), dp(4f), paint)
+                paint.shader = LinearGradient(
+                    0f, y, 0f, y + h, pasangan.first, pasangan.second,
+                    Shader.TileMode.CLAMP
+                )
+                val r = RectF(
+                    gerakKiri + offAyun, y,
+                    gerakKiri + gerakLebar + offAyun, y + h - dp(2f)
+                )
+                canvas.drawRoundRect(r, dp(6f), dp(6f), paint)
+                paint.shader = null
+            }
         }
         // Partikel.
         for (p in partikels) {

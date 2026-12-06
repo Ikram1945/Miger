@@ -15,12 +15,17 @@ import kotlin.random.Random
 
 /**
  * BALAPAN KETUK v2 — duel 1 vs 1 dengan rasa permainan
- * modern: hitung mundur 3-2-1-GO, lintasan berlatar langit
- * dan awan parallax, penanda jarak 25/50/75, pelari yang
- * memantul dan berdebu, meter sprint (ketuk terus untuk
+ * modern: mesin 30 fps (centang 33 ms — dulu 100 ms dan
+ * kaku), hitung mundur 3-2-1-GO yang berdenyut, lintasan
+ * berlatar langit dan awan parallax, penanda jarak
+ * 25/50/75, pelari yang memantul dan berdebu, garis
+ * kecepatan saat boost, meter sprint (ketuk terus untuk
  * mengisi — penuh = BOOST 🔥 1,6 detik), bot yang bisa
- * tersandung 💫 atau tiba-tiba ngegas 💨, dan konfeti
- * saat kamu menang. Batas waktu 25 detik.
+ * tersandung 💫 atau tiba-tiba ngegas 💨, KARET PENGEJAR
+ * (bot tertinggal jauh menekan +18%, jauh di depan
+ * mengendur −12% — balapan tegang sampai finis), dan
+ * konfeti saat kamu menang. Batas waktu 25 detik.
+ * Penanda: MINIGAME-V7.
  */
 class DuelRaceView(
     context: Context,
@@ -28,7 +33,10 @@ class DuelRaceView(
 ) : View(context, attrs) {
 
     companion object {
-        private const val JEDA_MS = 100L
+        // 33 ms (±30 fps): dulu 100 ms membuat pelari
+        // meloncat-loncat kaku; semua tetapan per-centang
+        // di bawah sudah diskala ulang dari basis 100 ms.
+        private const val JEDA_MS = 33L
         private const val BATAS_MS = 25_000L
         private val WARNA_KONFETI = listOf(
             0xFFFFC93D.toInt(), 0xFFFF7A9C.toInt(), 0xFF60A5FA.toInt(),
@@ -122,7 +130,7 @@ class DuelRaceView(
 
     fun mulai() {
         hasilAkhir = null
-        hitungSisa = 30 // 3 detik hitung mundur
+        hitungSisa = 90 // 3 detik hitung mundur pada 33 ms
         berjalan = true
         handler.removeCallbacks(putaran)
         handler.postDelayed(putaran, JEDA_MS)
@@ -135,8 +143,8 @@ class DuelRaceView(
 
     /** Teks fase untuk HUD/teks besar: "3", "2", "1", "GO!". */
     fun teksFase(): String? = when {
-        hitungSisa > 20 -> "3"
-        hitungSisa > 10 -> "2"
+        hitungSisa > 60 -> "3"
+        hitungSisa > 30 -> "2"
         hitungSisa > 0 -> "1"
         goSisa > 0 -> "GO!"
         else -> null
@@ -150,7 +158,7 @@ class DuelRaceView(
         progresKamu += langkah
         meterSprint = minOf(1f, meterSprint + 0.085f)
         if (meterSprint >= 1f && boostSisa <= 0) {
-            boostSisa = 16
+            boostSisa = 48 // 1,6 detik pada 33 ms
             meterSprint = 0f
         }
         debu(xPelari(progresKamu), yKamu() + dp(6f), 2)
@@ -176,7 +184,7 @@ class DuelRaceView(
         jarakAnim += 1f
         if (hitungSisa > 0) {
             hitungSisa--
-            if (hitungSisa == 0) goSisa = 6
+            if (hitungSisa == 0) goSisa = 18
             onBerubah?.invoke()
             invalidate()
             return
@@ -187,7 +195,7 @@ class DuelRaceView(
             boostSisa--
             api(xPelari(progresKamu), yKamu())
         }
-        meterSprint = maxOf(0f, meterSprint - 0.012f)
+        meterSprint = maxOf(0f, meterSprint - 0.004f)
         langkahBot()
         onBerubah?.invoke()
         invalidate()
@@ -198,18 +206,29 @@ class DuelRaceView(
             botJeda--
             return
         }
-        var langkah = kecepatanBot * (0.8f + Random.nextFloat() * 0.5f)
+        // Kecepatan dasar diskala ke centang 33 ms, lalu
+        // KARET PENGEJAR: bot yang tertinggal jauh menekan
+        // lebih keras, yang jauh di depan sedikit mengendur
+        // — balapan tetap tegang sampai garis finis.
+        var langkah = kecepatanBot * (JEDA_MS / 100f) *
+            (0.8f + Random.nextFloat() * 0.5f)
+        val selisih = progresKamu - progresBot
+        langkah *= when {
+            selisih > 0.35f -> 1.18f
+            selisih < -0.35f -> 0.88f
+            else -> 1f
+        }
         if (botNgegas > 0) {
             botNgegas--
             langkah *= 1.5f
         } else {
             when {
-                Random.nextFloat() < 0.020f -> botJeda = 5 // tersandung
-                Random.nextFloat() < 0.030f -> botNgegas = 8 // ngegas
+                Random.nextFloat() < 0.007f -> botJeda = 15 // tersandung
+                Random.nextFloat() < 0.010f -> botNgegas = 24 // ngegas
             }
         }
         progresBot += langkah
-        if (Random.nextFloat() < 0.3f) {
+        if (Random.nextFloat() < 0.11f) {
             debu(xPelari(progresBot), yBot() + dp(6f), 1)
         }
         when {
@@ -235,14 +254,15 @@ class DuelRaceView(
         berjalan = false
         hasilAkhir = hasil
         if (hasil == 1) {
-            // Konfeti kemenangan dari garis finis.
+            // Konfeti kemenangan dari garis finis (umur &
+            // kecepatan diskala ke centang 33 ms).
             repeat(46) {
                 partikels.add(
                     Partikel(
                         xAkhir(), yKamu() - dp(30f),
-                        (Random.nextFloat() - 0.7f) * dp(3.6f),
-                        -Random.nextFloat() * dp(4.2f),
-                        24 + Random.nextInt(16),
+                        (Random.nextFloat() - 0.7f) * dp(6.5f),
+                        -Random.nextFloat() * dp(7.5f),
+                        72 + Random.nextInt(48),
                         WARNA_KONFETI.random(),
                         dp(2f + Random.nextFloat() * 2.6f)
                     )
@@ -259,9 +279,9 @@ class DuelRaceView(
             partikels.add(
                 Partikel(
                     x - dp(14f), y,
-                    -dp(0.6f + Random.nextFloat()),
-                    -dp(0.3f + Random.nextFloat() * 0.5f),
-                    8 + Random.nextInt(6),
+                    -dp(0.9f + Random.nextFloat() * 1.5f),
+                    -dp(0.45f + Random.nextFloat() * 0.75f),
+                    16 + Random.nextInt(12),
                     0xFFB8AEDD.toInt(),
                     dp(1.6f + Random.nextFloat() * 1.8f)
                 )
@@ -273,9 +293,9 @@ class DuelRaceView(
         partikels.add(
             Partikel(
                 x - dp(18f), y - dp(8f),
-                -dp(1.2f + Random.nextFloat()),
-                (Random.nextFloat() - 0.5f) * dp(0.8f),
-                7 + Random.nextInt(5),
+                -dp(1.8f + Random.nextFloat() * 1.5f),
+                (Random.nextFloat() - 0.5f) * dp(1.2f),
+                12 + Random.nextInt(8),
                 if (Random.nextBoolean()) 0xFFFF8A3D.toInt()
                 else 0xFFFFC93D.toInt(),
                 dp(2.4f + Random.nextFloat() * 2.4f)
@@ -289,7 +309,7 @@ class DuelRaceView(
             val p = ip.next()
             p.x += p.vx
             p.y += p.vy
-            p.vy += dp(0.16f)
+            p.vy += dp(0.05f)
             p.sisa--
             if (p.sisa <= 0) ip.remove()
         }
@@ -365,7 +385,7 @@ class DuelRaceView(
         if (meterSprint > 0f || boostSisa > 0) {
             paint.color = if (boostSisa > 0) 0xFFFF8A3D.toInt()
             else 0xFFFFC93D.toInt()
-            val frac = if (boostSisa > 0) boostSisa / 16f else meterSprint
+            val frac = if (boostSisa > 0) boostSisa / 48f else meterSprint
             canvas.drawRoundRect(
                 RectF(xA, yMeter, xA + (xZ - xA) * frac, yMeter + dp(7f)),
                 dp(4f), dp(4f), paint
@@ -378,6 +398,24 @@ class DuelRaceView(
             if (boostSisa > 0) "🔥 BOOST!" else "⚡ SPRINT",
             xA, yMeter + dp(19f), paint
         )
+        // Garis kecepatan di belakang pemain saat BOOST.
+        if (boostSisa > 0) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = dp(2f)
+            val xP = xPelari(progresKamu)
+            for (i in 0 until 5) {
+                val yy = yKamu() - dp(26f) + i * dp(8f)
+                val geserGaris = ((jarakAnim * 23f + i * 37f) % 60f)
+                paint.color = 0xFFFFC93D.toInt()
+                paint.alpha = 90 + ((jarakAnim + i * 7) % 3).toInt() * 50
+                canvas.drawLine(
+                    xP - dp(34f) - geserGaris, yy,
+                    xP - dp(12f) - geserGaris, yy, paint
+                )
+            }
+            paint.alpha = 255
+            paint.style = Paint.Style.FILL
+        }
         // Pelari (memantul mengikuti jarak).
         paint.textAlign = Paint.Align.CENTER
         paint.textSize = dp(38f)
@@ -406,11 +444,19 @@ class DuelRaceView(
             canvas.drawCircle(p.x, p.y, p.ukuran, paint)
         }
         paint.alpha = 255
-        // Teks hitung mundur / GO besar di tengah.
+        // Teks hitung mundur / GO besar di tengah —
+        // membesar saat angka baru muncul lalu menyusut
+        // (denyut), GO membengkak selama tampil.
         val fase = teksFase()
         if (fase != null) {
+            val skalaFase = if (hitungSisa > 0) {
+                val dalam = (30 - (hitungSisa % 30)) % 30
+                1.3f - 0.3f * (dalam / 30f)
+            } else {
+                1f + 0.3f * (goSisa / 18f)
+            }
             paint.textAlign = Paint.Align.CENTER
-            paint.textSize = dp(54f)
+            paint.textSize = dp(54f) * skalaFase
             paint.color = 0xFFFFC93D.toInt()
             canvas.drawText(fase, width / 2f, height * 0.58f, paint)
         }
