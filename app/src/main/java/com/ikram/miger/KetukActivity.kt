@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.button.MaterialButton
 
 /**
  * TANGKAP KOIN (dulu "Ketuk Cepat") — kini selalu MODE
@@ -23,7 +22,6 @@ class KetukActivity : AppCompatActivity() {
     private lateinit var tvSkor: TextView
     private lateinit var tvWaktu: TextView
     private lateinit var tvInfo: TextView
-    private lateinit var btnMulai: MaterialButton
 
     /** Misi sesi ini — digambar sekali saat layar dibuka. */
     private lateinit var misi: MisiAcak
@@ -38,16 +36,9 @@ class KetukActivity : AppCompatActivity() {
         tvSkor = findViewById(R.id.tvSkorKetuk)
         tvWaktu = findViewById(R.id.tvWaktuKetuk)
         tvInfo = findViewById(R.id.tvInfoKetuk)
-        btnMulai = findViewById(R.id.btnMulaiKetuk)
 
         findViewById<TextView>(R.id.btnKembaliKetuk).setOnClickListener {
             finish()
-        }
-        btnMulai.setOnClickListener {
-            btnMulai.isEnabled = false
-            tvInfo.text =
-                "Geser jarimu di arena — tangkap 🪙 dan 🎟️, hindari 💣!"
-            arena.mulai()
         }
         arena.onBerubah = { segarkanHud() }
         arena.onSelesai = { selesai() }
@@ -55,7 +46,17 @@ class KetukActivity : AppCompatActivity() {
         tvInfo.text =
             "${misi.teks} Hadiah: ${misi.hadiahKoin} koin • " +
                 "Rekor: ${DataMiger.rekorTangkap} • " +
-                "Tangkap koinnya, hindari bomnya (3 nyawa)."
+                "Mulai otomatis sebentar lagi…"
+        // Tanpa tombol mulai: permainan jalan sendiri
+        // setelah misi sempat terbaca.
+        arena.postDelayed({
+            if (!isFinishing) {
+                tvInfo.text =
+                    "Geser jarimu di arena — tangkap 🪙 dan 🎟️, " +
+                        "hindari 💣!"
+                arena.mulai()
+            }
+        }, 1500L)
     }
 
     override fun onPause() {

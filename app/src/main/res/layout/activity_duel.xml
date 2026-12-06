@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    DUEL vs BOT — BALAPAN KETUK: pilihan tingkat, arena
-    balapan Canvas (bot vs kamu), status, dan tombol ketuk.
+    DUEL vs BOT — BALAPAN KETUK: arena balapan Canvas
+    (bot vs kamu), status, dan tombol ketuk. Balapan
+    MULAI OTOMATIS dan tingkat bot diundi oleh misi —
+    tidak ada tombol mulai / pilihan tingkat.
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -54,45 +56,6 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTingkat1"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:backgroundTint="#16C784"
-            android:text="Pemula"
-            android:textColor="#06281A"
-            android:textSize="12sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTingkat2"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:backgroundTint="#FFC93D"
-            android:text="Pro"
-            android:textColor="#2A2000"
-            android:textSize="12sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTingkat3"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:backgroundTint="#EA3943"
-            android:text="Bandar"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-    </LinearLayout>
-
     <com.ikram.miger.DuelRaceView
         android:id="@+id/arenaDuel"
         android:layout_width="match_parent"
@@ -117,19 +80,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:gravity="center"
-        android:text="Pilih tingkat, lalu MULAI BALAPAN!"
+        android:text="Balapan mulai otomatis…"
         android:textColor="#CDBFF5"
         android:textSize="14sp" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnMulaiDuel"
-        android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:layout_marginTop="12dp"
-        android:backgroundTint="#FFC93D"
-        android:text="🏁 MULAI BALAPAN"
-        android:textColor="#2A2000"
-        android:textSize="16sp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnTapDuel"

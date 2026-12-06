@@ -69,6 +69,7 @@
             android:padding="16dp">
 
             <TextView
+                android:id="@+id/tvLampuSlot"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
@@ -83,6 +84,17 @@
                 android:text="★ MIGER SLOT ★"
                 android:textColor="#FFC93D"
                 android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvJackpotSlot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="👑 JACKPOT: 2.000 koin"
+                android:textColor="#FFE082"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <!-- Kotak 3x3 -->
@@ -202,10 +214,22 @@
             </LinearLayout>
 
             <TextView
-                android:id="@+id/tvFreeSpinSlot"
+                android:id="@+id/tvBigWinSlot"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:text=""
+                android:textColor="#FFC93D"
+                android:textSize="32sp"
+                android:textStyle="bold"
+                android:visibility="invisible" />
+
+            <TextView
+                android:id="@+id/tvFreeSpinSlot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text=""
                 android:textColor="#7CF29C"
@@ -268,6 +292,35 @@
                 android:text="🎰 PUTAR — 20 KOIN"
                 android:textColor="#2A2000"
                 android:textSize="18sp" />
+
+            <!-- Baris auto & turbo -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAutoSlot"
+                    android:layout_width="0dp"
+                    android:layout_height="50dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#7C4DFF"
+                    android:text="🔁 PUTAR OTOMATIS"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTurboSlot"
+                    android:layout_width="0dp"
+                    android:layout_height="50dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#5B4B8A"
+                    android:text="⚡ TURBO: MATI"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Tabel bayaran -->
@@ -292,7 +345,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:lineSpacingMultiplier="1.5"
-                android:text="🍒🍒🍒 ×6 • 🍋🍋🍋 ×10 • ⭐⭐⭐ ×20\n🪙🪙🪙 ×30 • 💎💎💎 ×120 • 🌟🌟🌟 ×150\n🌟 WILD menggantikan simbol apa pun di garis\n🎟️ SCATTER: 3+ di mana saja → tiket sejumlah scatter + 8 FREE SPIN (menang ×2)\n5 garis: 3 baris + 2 diagonal"
+                android:text="🍒🍒🍒 ×6 • 🍋🍋🍋 ×10 • ⭐⭐⭐ ×20\n🪙🪙🪙 ×30 • 💎💎💎 ×120 • 🌟🌟🌟 ×150\n🌟 WILD menggantikan simbol apa pun di garis\n🎟️ SCATTER: 3+ di mana saja → tiket sejumlah scatter + 8 FREE SPIN (menang ×2)\n👑 JACKPOT PROGRESIF: 💎💎💎 murni di garis TENGAH membobol seluruh jackpot (tumbuh dari tiap putaran)\n5 garis: 3 baris + 2 diagonal"
                 android:textColor="#CDBFF5"
                 android:textSize="13sp" />
         </LinearLayout>

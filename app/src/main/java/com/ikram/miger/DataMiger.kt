@@ -67,6 +67,24 @@ object DataMiger {
 
     var koin: Long = KOIN_AWAL
     var tiket: Int = 0
+
+    /** Benih jackpot progresif slot (diisi ulang sesudah dibobol). */
+    const val JACKPOT_AWAL = 2_000L
+
+    /** Kolam jackpot progresif slot — tumbuh dari tiap putaran berbayar. */
+    var jackpotSlot: Long = JACKPOT_AWAL
+
+    /** Tiap putaran berbayar menyisihkan taruhan/20 ke jackpot. */
+    fun tumbuhJackpot(taruhan: Long) {
+        jackpotSlot += taruhan / 20L
+    }
+
+    /** Ambil seluruh jackpot (pemenang) dan isi ulang benihnya. */
+    fun ambilJackpot(): Long {
+        val j = jackpotSlot
+        jackpotSlot = JACKPOT_AWAL
+        return j
+    }
     var xp: Int = 0
     var totalMain: Int = 0
     var totalMenang: Int = 0
@@ -292,6 +310,7 @@ object DataMiger {
         val p = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         koin = p.getLong("koin", KOIN_AWAL)
         tiket = p.getInt("tiket", 0)
+        jackpotSlot = p.getLong("jackpotSlot", JACKPOT_AWAL)
         xp = p.getInt("xp", 0)
         totalMain = p.getInt("totalMain", 0)
         totalMenang = p.getInt("totalMenang", 0)
@@ -316,6 +335,7 @@ object DataMiger {
         val e = c.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
         e.putLong("koin", koin)
         e.putInt("tiket", tiket)
+        e.putLong("jackpotSlot", jackpotSlot)
         e.putInt("xp", xp)
         e.putInt("totalMain", totalMain)
         e.putInt("totalMenang", totalMenang)

@@ -60,7 +60,11 @@ object SlotMesin {
     data class Hasil(
         val koin: Long,
         val scatter: Int,
-        val garisMenang: Int
+        val garisMenang: Int,
+        /** Indeks sel yang ikut garis menang (untuk disorot). */
+        val selMenang: Set<Int>,
+        /** True bila garis TENGAH tepat 💎💎💎 murni → jackpot. */
+        val jackpot: Boolean
     )
 
     /**
@@ -74,6 +78,7 @@ object SlotMesin {
         val perGaris = taruhan / GARIS.size
         var koin = 0L
         var garisMenang = 0
+        val selMenang = mutableSetOf<Int>()
         for (g in GARIS) {
             val s = g.map { grid[it] }
             val dasar = s.firstOrNull { it != WILD && it != SCATTER }
@@ -85,10 +90,17 @@ object SlotMesin {
             if (cocok != null) {
                 koin += perGaris * pengali(cocok)
                 garisMenang++
+                selMenang.addAll(g.toList())
             }
         }
         if (sedangFreeSpin) koin *= 2L
-        return Hasil(koin, grid.count { it == SCATTER }, garisMenang)
+        // Jackpot progresif: garis tengah (indeks garis 1,
+        // sel 3-4-5) tepat tiga 💎 murni — wild tidak dihitung.
+        val jackpot = GARIS[1].all { grid[it] == "💎" }
+        return Hasil(
+            koin, grid.count { it == SCATTER }, garisMenang,
+            selMenang, jackpot
+        )
     }
 
     /** Satu simbol acak menurut bobot. */

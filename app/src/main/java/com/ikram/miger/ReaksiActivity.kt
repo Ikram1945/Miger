@@ -22,7 +22,6 @@ class ReaksiActivity : AppCompatActivity() {
 
     private lateinit var arena: TumpukView
     private lateinit var tvInfo: TextView
-    private lateinit var btnAksi: MaterialButton
     private lateinit var btnAmbil: MaterialButton
 
     /** Misi sesi ini — digambar sekali saat layar dibuka. */
@@ -56,23 +55,10 @@ class ReaksiActivity : AppCompatActivity() {
 
         arena = findViewById(R.id.arenaTumpuk)
         tvInfo = findViewById(R.id.tvInfoReaksi)
-        btnAksi = findViewById(R.id.btnAksiReaksi)
         btnAmbil = findViewById(R.id.btnAmbilTumpuk)
 
         findViewById<TextView>(R.id.btnKembaliReaksi).setOnClickListener {
             finish()
-        }
-        btnAmbil.text = "✔ Akhiri & Nilai Misi"
-        btnAksi.setOnClickListener {
-            btnAksi.isEnabled = false
-            btnAmbil.isEnabled = true
-            sudahSelesai = false
-            waktuHabis = false
-            berjalan = true
-            sisaDetik = (misi.waktuMs / 1000L).toInt()
-            handler.postDelayed(hitungMundur, 1000L)
-            arena.mulai()
-            segarkanInfo()
         }
         btnAmbil.setOnClickListener { arena.akhiri() }
         arena.rekor = DataMiger.rekorTumpuk
@@ -84,10 +70,25 @@ class ReaksiActivity : AppCompatActivity() {
             }
         }
         arena.onSelesai = { selesai() }
+        sisaDetik = (misi.waktuMs / 1000L).toInt()
         tvInfo.text =
             "${misi.teks} Hadiah: ${misi.hadiahKoin} koin • " +
-                "Rekor: ${DataMiger.rekorTumpuk} balok • Ketuk untuk " +
-                "menjatuhkan balok — yang menggantung terpotong!"
+                "Rekor: ${DataMiger.rekorTumpuk} balok • " +
+                "Mulai otomatis sebentar lagi…"
+        // Tanpa tombol mulai: permainan jalan sendiri
+        // setelah misi sempat terbaca.
+        handler.postDelayed({ if (!isFinishing) mulaiMisi() }, 1200L)
+    }
+
+    /** Jalankan misi: arena mulai + hitung mundur berjalan. */
+    private fun mulaiMisi() {
+        if (berjalan || sudahSelesai) return
+        btnAmbil.isEnabled = true
+        berjalan = true
+        sisaDetik = (misi.waktuMs / 1000L).toInt()
+        handler.postDelayed(hitungMundur, 1000L)
+        arena.mulai()
+        segarkanInfo()
     }
 
     /** Apakah target misi sesi ini sudah tercapai saat ini. */
@@ -98,7 +99,7 @@ class ReaksiActivity : AppCompatActivity() {
 
     override fun onPause() {
         berjalan = false
-        handler.removeCallbacks(hitungMundur)
+        handler.removeCallbacksAndMessages(null)
         arena.berhenti()
         DataMiger.simpan(this)
         super.onPause()

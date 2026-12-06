@@ -1,7 +1,6 @@
 package com.ikram.miger
 
 import android.os.Bundle
-import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -43,9 +42,7 @@ class DuelActivity : AppCompatActivity() {
     private lateinit var tvKoin: TextView
     private lateinit var tvStatus: TextView
     private lateinit var tvSkor: TextView
-    private lateinit var btnMulai: MaterialButton
     private lateinit var btnTap: MaterialButton
-    private val btnTingkat = mutableListOf<MaterialButton>()
 
     private val formatAngka =
         NumberFormat.getIntegerInstance(Locale("in", "ID"))
@@ -62,21 +59,11 @@ class DuelActivity : AppCompatActivity() {
         tvKoin = findViewById(R.id.tvKoinDuel)
         tvStatus = findViewById(R.id.tvStatusDuel)
         tvSkor = findViewById(R.id.tvSkorDuel)
-        btnMulai = findViewById(R.id.btnMulaiDuel)
         btnTap = findViewById(R.id.btnTapDuel)
 
         findViewById<TextView>(R.id.btnKembaliDuel).setOnClickListener {
             finish()
         }
-        // Pilihan tingkat disembunyikan: mode misi mengundi
-        // tingkat botnya sendiri dan tidak memungut biaya masuk.
-        val ids = listOf(R.id.btnTingkat1, R.id.btnTingkat2, R.id.btnTingkat3)
-        for (i in tingkatList.indices) {
-            val b = findViewById<MaterialButton>(ids[i])
-            btnTingkat.add(b)
-            b.visibility = View.GONE
-        }
-        btnMulai.setOnClickListener { mulaiDuel() }
         btnTap.setOnClickListener { arena.tapPemain() }
         arena.onBerubah = { segarkanSkor() }
         arena.onSelesai = { hasil -> selesaiDuel(hasil) }
@@ -85,9 +72,13 @@ class DuelActivity : AppCompatActivity() {
         btnTap.isEnabled = false
         tvStatus.text =
             "${misi.teks} Hadiah: ${misi.hadiahKoin} koin • " +
-                "Gratis — tekan MULAI BALAPAN!"
+                "Gratis — balapan mulai otomatis…"
         segarkanSkor()
         tampilkanSaldo()
+        // Tanpa tombol mulai: balapan jalan sendiri
+        // setelah misi sempat terbaca (arena punya
+        // hitung mundur 3-2-1-GO sendiri).
+        arena.postDelayed({ if (!isFinishing) mulaiDuel() }, 1500L)
     }
 
     override fun onPause() {
@@ -114,8 +105,8 @@ class DuelActivity : AppCompatActivity() {
 
     private fun mulaiDuel() {
         // Mode misi: tanpa biaya masuk (permainan dipilih acak).
+        if (bertanding) return
         bertanding = true
-        btnMulai.isEnabled = false
         btnTap.isEnabled = true
         tvStatus.text = "🏁 Balapan dimulai — KETUK secepatnya!"
         arena.mulai()
