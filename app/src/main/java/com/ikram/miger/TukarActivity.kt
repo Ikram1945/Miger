@@ -29,9 +29,6 @@ class TukarActivity : AppCompatActivity() {
         tvTiket = findViewById(R.id.tvTiketTukar)
         wadah = findViewById(R.id.wadahHadiah)
         tvSaya = findViewById(R.id.tvHadiahSaya)
-        findViewById<TextView>(R.id.btnKembaliTukar).setOnClickListener {
-            finish()
-        }
 
         DataMiger.muat(this)
         tampilkan()

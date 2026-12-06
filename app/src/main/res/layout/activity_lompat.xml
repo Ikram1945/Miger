@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    LOMPAT RINTANGAN: HUD status + waktu dan arena tempat
+    LompatView digambar. Tanpa bilah judul/tombol kembali
+    (perintah pengguna: toolbar dihilangkan) — permainan
+    MULAI OTOMATIS, ketuk arena untuk melompat.
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_lobi"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvStatusLompat"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bg_pil"
+            android:padding="10dp"
+            android:text="🏃 0 m • ✔ 0 • 🪙 0 • ❤️❤️❤️"
+            android:textColor="#FFC93D"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvWaktuLompat"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_pil"
+            android:padding="10dp"
+            android:text="⏱️ 60 dtk"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <com.ikram.miger.LompatView
+        android:id="@+id/arenaLompat"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_arena" />
+
+    <TextView
+        android:id="@+id/tvInfoLompat"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="Ketuk untuk melompat, hindari rintangannya."
+        android:textColor="#E3D7FF"
+        android:textSize="14sp" />
+</LinearLayout>

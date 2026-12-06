@@ -95,19 +95,22 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * START MISI: mini-game dipilih ACAK (Tangkap Koin /
-     * Tumpuk Balok / Duel Balapan). Tiap permainan membawa
-     * misi berwaktunya sendiri — berhasil sebelum waktu
-     * habis berarti menang, kehabisan waktu berarti gagal.
-     * Menu per mini-game sengaja dihapus (perintah pengguna).
+     * Tumpuk Balok / Duel Balapan / Lompat Rintangan).
+     * Tiap permainan membawa misi berwaktunya sendiri —
+     * berhasil sebelum waktu habis berarti menang,
+     * kehabisan waktu berarti gagal. Menu per mini-game
+     * sengaja dihapus (perintah pengguna).
      */
     private fun mulaiMisiAcak() {
         val tujuan = listOf(
             KetukActivity::class.java,
             ReaksiActivity::class.java,
-            DuelActivity::class.java
+            DuelActivity::class.java,
+            LompatActivity::class.java
         )
         val nama = listOf(
-            "🎯 Tangkap Koin", "🧱 Tumpuk Balok", "🏁 Duel Balapan"
+            "🎯 Tangkap Koin", "🧱 Tumpuk Balok", "🏁 Duel Balapan",
+            "🦊 Lompat Rintangan"
         )
         val i = kotlin.random.Random.nextInt(tujuan.size)
         Toast.makeText(

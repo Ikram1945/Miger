@@ -374,7 +374,7 @@ class TangkapKoinView(
         // Langit gradasi di dalam arena.
         paint.shader = LinearGradient(
             0f, 0f, 0f, height.toFloat(),
-            0xFF2A1660.toInt(), 0xFF150C2E.toInt(), Shader.TileMode.CLAMP
+            0xFF5B21B6.toInt(), 0xFF241047.toInt(), Shader.TileMode.CLAMP
         )
         paint.style = Paint.Style.FILL
         canvas.drawRect(

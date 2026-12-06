@@ -61,9 +61,6 @@ class DuelActivity : AppCompatActivity() {
         tvSkor = findViewById(R.id.tvSkorDuel)
         btnTap = findViewById(R.id.btnTapDuel)
 
-        findViewById<TextView>(R.id.btnKembaliDuel).setOnClickListener {
-            finish()
-        }
         btnTap.setOnClickListener { arena.tapPemain() }
         arena.onBerubah = { segarkanSkor() }
         arena.onSelesai = { hasil -> selesaiDuel(hasil) }

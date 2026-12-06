@@ -37,9 +37,6 @@ class KetukActivity : AppCompatActivity() {
         tvWaktu = findViewById(R.id.tvWaktuKetuk)
         tvInfo = findViewById(R.id.tvInfoKetuk)
 
-        findViewById<TextView>(R.id.btnKembaliKetuk).setOnClickListener {
-            finish()
-        }
         arena.onBerubah = { segarkanHud() }
         arena.onSelesai = { selesai() }
         segarkanHud()

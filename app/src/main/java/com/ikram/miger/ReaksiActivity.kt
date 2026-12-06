@@ -57,9 +57,6 @@ class ReaksiActivity : AppCompatActivity() {
         tvInfo = findViewById(R.id.tvInfoReaksi)
         btnAmbil = findViewById(R.id.btnAmbilTumpuk)
 
-        findViewById<TextView>(R.id.btnKembaliReaksi).setOnClickListener {
-            finish()
-        }
         btnAmbil.setOnClickListener { arena.akhiri() }
         arena.rekor = DataMiger.rekorTumpuk
         arena.onBerubah = {

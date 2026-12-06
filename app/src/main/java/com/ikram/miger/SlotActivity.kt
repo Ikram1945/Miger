@@ -96,9 +96,6 @@ class SlotActivity : AppCompatActivity() {
             R.id.tvSel7, R.id.tvSel8, R.id.tvSel9
         )
         for (id in idSel) sel.add(findViewById(id))
-        findViewById<TextView>(R.id.btnKembaliSlot).setOnClickListener {
-            finish()
-        }
         btnSpin.setOnClickListener { putar(gratis = false) }
         btnBetMin.setOnClickListener { ubahBet(-1) }
         btnBetPlus.setOnClickListener { ubahBet(1) }

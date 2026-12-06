@@ -95,6 +95,9 @@ object DataMiger {
     /** Rekor Tumpuk Balok: tumpukan tertinggi satu sesi. */
     var rekorTumpuk: Int = 0
 
+    /** Rekor Lompat Rintangan: jarak terjauh (meter). */
+    var rekorLompat: Int = 0
+
     /** Tanggal klaim bonus terakhir (yyyy-MM-dd). */
     var klaimTerakhir: String = ""
 
@@ -267,6 +270,50 @@ object DataMiger {
         )
     }
 
+    /**
+     * Undian misi Lompat Rintangan: jenis 0 = lompati
+     * rintangan (batas 60 detik), 1 = kumpulkan koin di
+     * udara (batas 60 detik), 2 = bertahan hidup selama
+     * target detik (waktu misi = targetnya sendiri).
+     */
+    fun misiLompatAcak(): MisiAcak =
+        when (kotlin.random.Random.nextInt(3)) {
+            0 -> {
+                val t = listOf(8, 10, 12, 14).random()
+                val h = when (t) {
+                    8 -> 50L
+                    10 -> 75L
+                    12 -> 100L
+                    else -> 125L
+                }
+                MisiAcak(0, "🎯 Lompati $t rintangan!", t, h, 60_000L)
+            }
+            1 -> {
+                val t = listOf(6, 9, 12).random()
+                val h = when (t) {
+                    6 -> 75L
+                    9 -> 110L
+                    else -> 140L
+                }
+                MisiAcak(
+                    1, "🎯 Kumpulkan $t koin 🪙 sambil berlari!", t, h,
+                    60_000L
+                )
+            }
+            else -> {
+                val t = listOf(20, 25, 30).random()
+                val h = when (t) {
+                    20 -> 75L
+                    25 -> 110L
+                    else -> 140L
+                }
+                MisiAcak(
+                    2, "🎯 Bertahan $t detik — jangan sampai " +
+                        "nyawamu habis!", t, h, t * 1_000L
+                )
+            }
+        }
+
     fun level(): Int = xp / 500 + 1
 
     fun tambahKoin(n: Long) {
@@ -317,6 +364,7 @@ object DataMiger {
         totalSpin = p.getInt("totalSpin", 0)
         rekorTangkap = p.getInt("rekorTangkap", 0)
         rekorTumpuk = p.getInt("rekorTumpuk", 0)
+        rekorLompat = p.getInt("rekorLompat", 0)
         klaimTerakhir = p.getString("klaimTerakhir", "") ?: ""
         hadiahSaya.clear()
         val mentah = p.getString("hadiahSaya", "") ?: ""
@@ -342,6 +390,7 @@ object DataMiger {
         e.putInt("totalSpin", totalSpin)
         e.putInt("rekorTangkap", rekorTangkap)
         e.putInt("rekorTumpuk", rekorTumpuk)
+        e.putInt("rekorLompat", rekorLompat)
         e.putString("klaimTerakhir", klaimTerakhir)
         e.putString("hadiahSaya", hadiahSaya.joinToString(","))
         e.putString("misiTanggal", misiTanggal)

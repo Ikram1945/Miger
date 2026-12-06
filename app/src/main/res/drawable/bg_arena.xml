@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Arena Ketuk Cepat: panggung gelap berbingkai ungu. -->
+<!-- Arena permainan: panggung ungu hidup berbingkai
+     violet terang. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="18dp" />
     <gradient
         android:angle="270"
-        android:endColor="#150C2E"
-        android:startColor="#241A47" />
+        android:endColor="#221448"
+        android:startColor="#3B2A6E" />
     <stroke
         android:width="2dp"
-        android:color="#5B21B6" />
+        android:color="#8B5CFF" />
 </shape>

@@ -297,7 +297,7 @@ class TumpukView(
         // Langit malam gradasi.
         paint.shader = LinearGradient(
             0f, 0f, 0f, height.toFloat(),
-            0xFF1B1040.toInt(), 0xFF0D0722.toInt(), Shader.TileMode.CLAMP
+            0xFF3B2A7A.toInt(), 0xFF170B33.toInt(), Shader.TileMode.CLAMP
         )
         paint.style = Paint.Style.FILL
         canvas.drawRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), paint)
@@ -313,7 +313,7 @@ class TumpukView(
         }
         paint.alpha = 255
         // Siluet kota di dasar.
-        paint.color = 0xFF120A2A.toInt()
+        paint.color = 0xFF241254.toInt()
         val rndKota = Random(42)
         var gx = 0f
         while (gx < width) {
@@ -326,7 +326,7 @@ class TumpukView(
             gx += gw
         }
         // Landasan.
-        paint.color = 0xFF3D2C73.toInt()
+        paint.color = 0xFF5B3FBF.toInt()
         val landas = RectF(
             dp(10f), yDasar() + geser, width - dp(10f), yDasar() + geser + h
         )

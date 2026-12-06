@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Jendela gulungan slot: putih susu, sudut membulat. -->
+<!-- Jendela gulungan slot: putih susu berbingkai emas. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="14dp" />
@@ -9,5 +9,5 @@
         android:startColor="#FFFFFF" />
     <stroke
         android:width="2dp"
-        android:color="#B7A6F2" />
+        android:color="#FFC93D" />
 </shape>

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.App" parent="Theme.Material3.DynamicColors.DayNight">
+    <!-- NoActionBar: toolbar bawaan Material (bilah judul
+         aplikasi) dihilangkan atas perintah pengguna —
+         permainan tampil layar penuh tanpa bilah atas. -->
+    <style name="Theme.App" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
     </style>

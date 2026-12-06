@@ -327,7 +327,7 @@ class DuelRaceView(
         // Langit gradasi.
         paint.shader = LinearGradient(
             0f, 0f, 0f, height.toFloat(),
-            0xFF33206E.toInt(), 0xFF1A0F38.toInt(), Shader.TileMode.CLAMP
+            0xFF5B34A8.toInt(), 0xFF2A1660.toInt(), Shader.TileMode.CLAMP
         )
         paint.style = Paint.Style.FILL
         canvas.drawRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), paint)
@@ -346,7 +346,7 @@ class DuelRaceView(
         val xZ = xAkhir()
         // Badan lintasan per jalur.
         for (y in listOf(yBot(), yKamu())) {
-            paint.color = 0xFF241A47.toInt()
+            paint.color = 0xFF3A2A6B.toInt()
             val badan = RectF(xA - dp(8f), y - dp(4f), xZ + dp(10f), y + dp(10f))
             canvas.drawRoundRect(badan, dp(8f), dp(8f), paint)
             // Segmen garis lintasan.
